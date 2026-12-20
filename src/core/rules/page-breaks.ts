@@ -5,6 +5,7 @@
 //   2) разрыв страницы <w:br w:type="page"/> в конце предыдущего абзаца или в начале заголовка;
 //   3) предыдущий абзац заканчивает раздел «со следующей страницы».
 // Пустые абзацы перед заголовком разрывом не считаются: на другом устройстве они «уедут».
+import { isTopic } from '../classify/index.ts';
 import { msg, summary } from '../../i18n/rules-ru.ts';
 import type { DocModel, Paragraph } from '../model/types.ts';
 import type { PartDefinition } from '../profiles/types.ts';
@@ -70,7 +71,7 @@ const partBreaks: Rule = {
     );
     const firstText = doc.paragraphs.find((p) => !p.isEmpty)?.index;
 
-    const needing: { part: PartDefinition; heading: Paragraph }[] = [];
+    const needing: { part: Pick<PartDefinition, 'id' | 'title'>; heading: Paragraph }[] = [];
     parts.forEach((part, i) => {
       const index = classification.partHeadings.get(part.id);
       if (index === undefined || index === firstText) return; // документ начинается с этой части
@@ -81,6 +82,19 @@ const partBreaks: Rule = {
       if (heading) needing.push({ part, heading });
     });
 
+    // Темы верхнего уровня, не перечисленные в школьном профиле.
+    for (const heading of doc.paragraphs) {
+      if (
+        heading.index === firstText ||
+        heading.zone !== 'body' ||
+        heading.role !== 'heading' ||
+        !isTopic(heading)
+      )
+        continue;
+      const title = heading.text.trim();
+      needing.push({ part: { id: 'topic-' + String(heading.index), title }, heading });
+    }
+    needing.sort((a, b) => a.heading.index - b.heading.index);
     const findings: Finding[] = [];
     const missing: string[] = [];
     for (const { part, heading } of needing) {

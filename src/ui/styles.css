@@ -1899,3 +1899,33 @@ mark {
     background: #fff;
   }
 }
+
+.checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  margin: 0 0 var(--sp-4);
+  gap: var(--sp-3);
+  padding: var(--sp-4) var(--sp-5);
+  font-size: var(--fs-1);
+}
+.check-item {
+  overflow-wrap: anywhere;
+}
+.check-item summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.check-item summary span {
+  display: block;
+  margin: var(--sp-1) 0 0 1rem;
+  font-weight: 400;
+}
+.check-alert {
+  color: var(--ink);
+}
+.check-item[open] {
+  grid-column: 1 / -1;
+}
+.check-item ul {
+  padding-left: var(--sp-5);
+}

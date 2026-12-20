@@ -126,7 +126,7 @@ export function syntheticProfile(school: Profile): Profile {
     const config = rules[id];
     if (config) rules[id] = { ...config, enabled, params: { ...config.params, ...params } };
   };
-  set('PR-03', { valueCm: 1.25 });
+  set('PR-03', { valueCm: 1.25, toleranceCm: 0.1 });
   set('PG-03', { mode: 'oneOf', valuesMm: [10, 15], valueMm: undefined });
   set('PG-07', {}, false);
   set('RF-02', { order: 'any' });

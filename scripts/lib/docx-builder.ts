@@ -1,7 +1,7 @@
 // Сборщик маленьких .docx «руками» (бриф, раздел 12): так мы точно знаем, что внутри
 // «плохого» документа, и можем проверить каждое правило по отдельности.
 // По умолчанию документ оформлен «хорошо» для профиля школы: TNR 12, интервал 1,5,
-// по ширине, красная строка 1,5 см, поля 30/10/20/20 мм (методичка школы).
+// по ширине, красная строка 1,1 см, поля 30/10/20/20 мм (методичка школы).
 import { strToU8, zipSync } from 'fflate';
 
 const W_NS = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -101,7 +101,7 @@ export const HEADING_STYLES =
 export const SCHOOL_RPR =
   '<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:sz w:val="24"/><w:szCs w:val="24"/>';
 export const SCHOOL_PPR =
-  '<w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="850"/><w:jc w:val="both"/>';
+  '<w:spacing w:before="0" w:after="0" w:line="360" w:lineRule="auto"/><w:ind w:firstLine="624"/><w:jc w:val="both"/>';
 
 // Ссылки на колонтитулы и titlePg вставляем в последний раздел документа.
 function withFooters(section: string, options: DocOptions): string {

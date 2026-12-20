@@ -63,7 +63,12 @@ export function buildPlan(report: Report, profile: Profile, dismissed: ReadonlyS
     for (const group of result.groups)
       if (group.key === 'title-page') titlePage.push({ result, group });
     if (!result.groups.some((g) => g.key !== 'title-page')) continue;
-    const def = actionFor(result.ruleId);
+    const def =
+      result.ruleId === 'ST-08' &&
+      Array.isArray(result.metrics.missing) &&
+      !result.metrics.missing.length
+        ? { id: 'order', title: 'Исправить порядок частей работы', mark: 'replace' as const }
+        : actionFor(result.ruleId);
     const entry = groups.get(def.id) ?? { def, results: [] };
     entry.results.push(result);
     groups.set(def.id, entry);

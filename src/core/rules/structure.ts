@@ -256,6 +256,7 @@ const partOrder: Rule = {
     const parts = isPartList(params.order) ? params.order : ctx.classification.parts;
     const found = ctx.classification.partHeadings;
     const findings: Finding[] = [];
+    const missing: string[] = [];
     let lastIndex = 0;
     let lastTitle = '';
     for (const part of parts) {
@@ -263,7 +264,10 @@ const partOrder: Rule = {
       if (index === undefined) {
         const optional =
           part.optional || (part.id === 'appendix' && bool(params, 'appendixOptional', true));
-        if (!optional) findings.push(finding(ctx, false, msg.partMissing(part.title), {}));
+        if (!optional) {
+          missing.push(part.title);
+          findings.push(finding(ctx, false, msg.partMissing(part.title), {}));
+        }
         continue;
       }
       if (index < lastIndex)
@@ -281,7 +285,7 @@ const partOrder: Rule = {
         lastTitle = part.title;
       }
     }
-    return documentOutcome(findings, { partHeadings: Object.fromEntries(found) });
+    return documentOutcome(findings, { partHeadings: Object.fromEntries(found), missing });
   },
 };
 

@@ -10,7 +10,7 @@ describe('памятка требований', () => {
     const lines = Object.fromEntries(memoLines(school));
     expect(lines['Поля']).toBe('слева 30 мм, справа 10 мм, сверху 20 мм, снизу 20 мм');
     expect(lines['Шрифт']).toBe('Times New Roman, 12 pt');
-    expect(lines['Красная строка']).toContain('1,5 см');
+    expect(lines['Красная строка']).toContain('1,1 см');
     expect(lines['Части по порядку']).toContain('Введение');
   });
 

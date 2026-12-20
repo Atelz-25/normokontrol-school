@@ -30,7 +30,7 @@ describe('оценка', () => {
       profile({
         'PR-03': on('error', {
           mode: 'equals',
-          valueCm: 1.5,
+          valueCm: 1.1,
           toleranceCm: 0.1,
           appliesTo: ['body'],
         }),

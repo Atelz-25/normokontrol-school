@@ -64,7 +64,7 @@ describe('fixtures/real/sample-v2.expected.json', () => {
     );
   });
 
-  it('PR-03: нарушения = без отступа + короткий отступ + 1,27 см (при норме 1,5 см)', () => {
+  it('PR-03: нарушения = без отступа + короткий отступ + 1,27 см (при норме 1,1 см)', () => {
     const noIndent = (exp['PR-03']?.noIndent as number[]).length;
     const short = (exp['PR-03']?.['shortIndent(0.63cm)'] as number[]).length;
     expect(noIndent + short + num('PR-03', 'indent(1.27cm)')).toBe(num('PR-03', 'violations'));
@@ -163,7 +163,7 @@ describe.skipIf(!existsSync(docxUrl))(
       expect(m.ids).toEqual(exp['PB-01']?.ids);
     });
 
-    it('PR-03: при норме 1,5 см все 37 абзацев с ошибкой (8 без отступа, 2 по 0,63, 27 по 1,27)', () => {
+    it('PR-03: при норме 1,1 см все 37 абзацев с ошибкой (8 без отступа, 2 по 0,63, 27 по 1,27)', () => {
       const e = exp['PR-03']!;
       expect(result('PR-03').checked).toBe(num('PR-03', 'of'));
       expect(result('PR-03').affected).toBe(num('PR-03', 'violations'));

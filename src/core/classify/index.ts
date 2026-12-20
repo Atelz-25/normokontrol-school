@@ -58,6 +58,19 @@ export function headingKey(text: string): string | undefined {
   return normalize(withoutNumber).replace(/[.:]$/, '').trim();
 }
 
+export function isTopic(p: Paragraph): boolean {
+  const text = p.text.trim();
+  if (!text || headingKey(text) === undefined) return false;
+  if (p.format.outlineLevel !== undefined && p.format.outlineLevel < 9)
+    return p.format.outlineLevel === 0;
+  if (/^heading \d$/i.test(p.styleName ?? '')) return /^heading 1$/i.test(p.styleName ?? '');
+  return (
+    !p.list?.visible &&
+    /^(?:тема|глава|раздел)\s+(?:\d+|[IVXLCDM]+)(?:[.:)\s]|$)/iu.test(text) &&
+    !/\d\.\d/.test(text.slice(0, 14))
+  );
+}
+
 const SUB_HEADING_NUMBERED = /^\d+(\.\d+)*\.?\s+\S/;
 const CAPTION_FIGURE = /^(рисунок|рис\.)\s*\d/i;
 const CAPTION_TABLE = /^таблица\s*\d/i;
@@ -97,15 +110,18 @@ function findPartHeadings(doc: DocModel, parts: PartDefinition[]): Map<string, n
   return found;
 }
 
-// Граница титульного листа: заголовок паспорта, если он есть в профиле;
-// иначе первый разрыв страницы или раздела, либо заголовок «Содержание».
+// Титульный лист заканчивается перед первой частью или на первом разрыве.
 function findTitlePageEnd(doc: DocModel, partHeadings: Map<string, number>): number {
-  const passport = partHeadings.get('passport');
-  if (passport !== undefined) return passport - 1;
-
+  const front = partHeadings.get('passport') ?? partHeadings.get('toc');
+  const firstPart = Math.min(...partHeadings.values(), doc.paragraphs.length + 1);
+  const signs = doc.paragraphs
+    .slice(0, Math.min(firstPart - 1, 40))
+    .some((p) =>
+      /автор проекта|руководитель проекта|индивидуальный итоговый проект по теме/i.test(p.text),
+    );
   const candidates: number[] = [];
-  const toc = partHeadings.get('toc');
-  if (toc !== undefined) candidates.push(toc - 1);
+  if (front !== undefined || signs) candidates.push(firstPart - 1);
+  else if (firstPart === 1) return 0;
   for (const p of doc.paragraphs) {
     if (p.table) continue;
     if (p.pageBreakAtEnd || p.endsSection) {
@@ -220,6 +236,7 @@ export function classify(doc: DocModel, input: StructureInput = {}): Classificat
     if (p.containsDrawing && p.text.trim() === '') return { role: 'other' };
     if (p.runs.length > 0 && p.runs.every((r) => MONOSPACE.test(r.font))) return { role: 'code' };
     if (p.zone !== 'body') return { role: 'other' };
+    if (isTopic(p)) return { role: 'heading', heuristic: true };
     if (looksLikeSubHeading(p)) return { role: 'sub-heading', heuristic: true };
     if (looksLikeHeading(p)) return { role: 'heading', heuristic: true };
     return { role: 'body' };

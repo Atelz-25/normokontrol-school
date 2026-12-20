@@ -259,6 +259,11 @@ export function renderPlan(
       if (texts.length > 1)
         howPanel.append(el('h4', {}, text.title, el('span', { class: 'ids' }, ` ${id}`)));
       howPanel.append(el('p', {}, text.howToFixWord));
+      if (id === 'PR-03') {
+        const expected = action.results.find((r) => r.ruleId === id)?.metrics.expected;
+        if (typeof expected === 'string')
+          howPanel.append(el('p', {}, 'Отступ первой строки — ' + expected + '.'));
+      }
     }
 
     const panels: HTMLElement[] = [whyPanel, howPanel];
@@ -395,10 +400,12 @@ export function renderPlan(
     const todo = shown.filter((i) => !callbacks.done.has(i.action.id));
     for (const i of ordered) {
       const position = shown.indexOf(i);
-      const visible = single ? i === todo[0] : position >= 0 && (expanded || position < VISIBLE);
+      const visible = single
+        ? i === todo[0]
+        : position >= 0 && (expanded || position < VISIBLE || callbacks.done.has(i.action.id));
       i.item.classList.toggle('folded', !visible);
     }
-    const hidden = single || expanded ? 0 : Math.max(0, shown.length - VISIBLE);
+    const hidden = single || expanded ? 0 : Math.max(0, todo.length - VISIBLE);
     moreButton.hidden = hidden === 0;
     moreButton.textContent = ru.morePlan(hidden);
     left.hidden = !single;

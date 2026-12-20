@@ -8,6 +8,7 @@ import type { Profile } from '../core/profiles/types.ts';
 import { CATEGORY_NAMES, RULE_TEXTS } from '../i18n/rules-ru.ts';
 import { GROUP_NAMES, ru } from '../i18n/ru.ts';
 import type { MapParagraph } from '../worker/protocol.ts';
+import { renderChecks } from './checks.ts';
 import { el } from './dom.ts';
 import { appear, strike } from './marks.ts';
 import { countTo } from './motion.ts';
@@ -334,5 +335,16 @@ export function renderResult(ctx: ResultContext): HTMLElement {
   };
   document.addEventListener('keydown', keyHandler);
 
-  return el('div', { class: 'result' }, filebar, verdict, tabs, views, folds, bar, dialog);
+  return el(
+    'div',
+    { class: 'result' },
+    filebar,
+    verdict,
+    renderChecks(report),
+    tabs,
+    views,
+    folds,
+    bar,
+    dialog,
+  );
 }

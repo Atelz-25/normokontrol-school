@@ -137,10 +137,10 @@ export const FIXTURES: Record<string, FixturePair> = {
     bad: () => doc([p(T1), p(T2, { pPr: '<w:spacing w:after="200"/>' })]),
   },
   'PR-03': {
-    good: () => doc([p(T1), p(T2, { pPr: '<w:ind w:firstLine="851"/>' })]), // 1,5 см и 1,501 см
+    good: () => doc([p(T1), p(T2, { pPr: '<w:ind w:firstLine="623"/>' })]), // округление 1,1 см до целых твипов
     bad: () =>
       doc([
-        p(T1, { pPr: '<w:ind w:firstLine="850"/>' }),
+        p(T1, { pPr: '<w:ind w:firstLine="624"/>' }),
         p(T2, { pPr: '<w:ind w:firstLine="360"/>' }),
         p(T3, { pPr: '<w:ind w:firstLine="0"/>' }),
       ]),

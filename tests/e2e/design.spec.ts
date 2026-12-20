@@ -110,11 +110,12 @@ test('фильтр плана и «по одному»', async ({ page }) => {
   await page.goto('./');
   await checkFile(page, FIXTURES['PR-06']!.bad());
   const visible = page.locator('.plan-item:not(.folded)');
-  const all = await visible.count();
+  const initial = await visible.count();
+  const all = await page.locator('.plan-item').count();
   await page.getByRole('button', { name: 'Исправлю сам' }).click();
   await expect(visible).toHaveCount(1); // только пустые строки
   await page.getByRole('button', { name: 'Все', exact: true }).click();
-  await expect(visible).toHaveCount(all);
+  await expect(visible).toHaveCount(initial);
 
   await page.getByRole('button', { name: 'По одному' }).click();
   await expect(visible).toHaveCount(1);

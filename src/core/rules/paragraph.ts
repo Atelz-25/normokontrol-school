@@ -130,7 +130,7 @@ const firstLineIndent: Rule = {
         .join(', ');
       outcome.summary = `${outcome.summary ?? ''} ${msg.indentSpread(values)}`;
     }
-    outcome.metrics = { spread };
+    outcome.metrics = { spread, expected };
     return outcome;
   },
 };

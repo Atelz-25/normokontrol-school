@@ -30,7 +30,7 @@ export const ACTIONS: ActionDef[] = [
   },
   {
     id: 'pages',
-    title: 'Начинать каждую часть с новой страницы',
+    title: 'Начинать каждую новую тему с новой страницы',
     rules: ['PB-01'],
     mark: 'page',
     why: 'page',
@@ -73,10 +73,23 @@ export const ACTIONS: ActionDef[] = [
   {
     id: 'parts',
     title: 'Добавить недостающие части работы',
-    rules: ['ST-01', 'ST-02', 'ST-05', 'ST-06', 'ST-07', 'ST-08', 'ST-09', 'ST-10', 'PS-01'],
+    rules: ['ST-02', 'ST-05', 'ST-06', 'ST-07', 'ST-08'],
     mark: 'insert',
   },
-  { id: 'numbers', title: 'Поставить номера страниц', rules: range('NM', 1, 4), mark: 'insert' },
+  { id: 'intro', title: 'Дополнить введение', rules: ['ST-09'], mark: 'insert' },
+  { id: 'passport', title: 'Заполнить паспорт проекта', rules: ['PS-01'], mark: 'insert' },
+  {
+    id: 'title',
+    title: 'Оформить титульный лист',
+    rules: ['ST-01', 'ST-10', 'NM-03'],
+    mark: 'insert',
+  },
+  {
+    id: 'numbers',
+    title: 'Поставить номера страниц',
+    rules: ['NM-01', 'NM-02', 'NM-04'],
+    mark: 'insert',
+  },
   { id: 'theory', title: 'Дописать теоретическую часть', rules: range('TH', 1, 3), mark: 'insert' },
   {
     id: 'conclusion',

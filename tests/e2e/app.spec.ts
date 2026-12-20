@@ -118,3 +118,14 @@ test('файл 10 МБ: проверка завершается, страниц�
   );
   expect(longest).toBeLessThan(200);
 });
+
+test('четыре отдельные проверки в отчёте DOCX', async ({ page }) => {
+  await page.goto('./');
+  await upload(page, 'работа.docx', FIXTURES['PR-03']!.bad());
+  const checks = page.getByRole('region', { name: 'Отдельные проверки' });
+  await expect(checks.locator('summary')).toHaveCount(4);
+  await checks.locator('summary').filter({ hasText: 'Красная строка' }).click();
+  await expect(checks.getByText(/Отступ первой строки — 1,1 см/)).toBeVisible();
+  await checks.locator('summary').filter({ hasText: 'Недостающие части работы' }).click();
+  await expect(checks.getByText('Не найден раздел «Введение».')).toBeVisible();
+});
