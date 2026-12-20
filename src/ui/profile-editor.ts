@@ -36,12 +36,43 @@ interface ParamField {
 function paramField(ruleId: string, key: string, value: unknown): ParamField {
   const id = `p-${ruleId}-${key}`;
   const unit = unitOf(key);
-  const label = el('label', { for: id }, unit ? `${key}, ${unit}` : key);
+  const names: Record<string, string> = {
+    value: 'Значение',
+    valueCm: 'Отступ',
+    valueMm: 'Размер',
+    valuePt: 'Размер',
+    tolerance: 'Допуск',
+    toleranceCm: 'Допуск',
+    tolerancePt: 'Допуск',
+    toleranceMm: 'Допуск',
+    min: 'Минимум',
+    max: 'Максимум',
+    minSigns: 'Минимум совпадений',
+    aliases: 'Варианты заголовка',
+    signs: 'Признаки',
+    requiredPhrase: 'Обязательная надпись',
+    allowLandscapeInAppendix: 'Разрешить альбомную ориентацию в приложениях',
+    widthMm: 'Ширина',
+    heightMm: 'Высота',
+    minRunLength: 'Минимум строк подряд',
+    requireConsistent: 'Единый отступ',
+    values: 'Допустимые значения',
+    allowedFonts: 'Разрешённые шрифты',
+    codeFonts: 'Шрифты для кода',
+    minCount: 'Минимальное количество',
+    requireKeepNext: 'Не отрывать от следующего абзаца',
+    appendixOptional: 'Приложение необязательно',
+  };
+  const name = names[key] ?? key;
+  const label = el('label', { for: id }, unit ? `${name}, ${unit}` : name);
   if (typeof value === 'number') {
     const input = el('input', { id, type: 'number', step: 'any', value: String(value) });
     return {
       element: el('div', { class: 'param' }, label, input),
-      read: () => ({ ok: true, value: input.valueAsNumber }),
+      read: () =>
+        Number.isFinite(input.valueAsNumber)
+          ? { ok: true, value: input.valueAsNumber }
+          : { ok: false },
     };
   }
   if (typeof value === 'boolean') {
@@ -142,7 +173,14 @@ function ruleRow(ruleId: string, config: RuleConfig): RuleRow {
       ),
       severity,
     ),
-    config.note ? el('p', { class: 'note' }, config.note) : undefined,
+    config.note
+      ? el(
+          'details',
+          { class: 'rule-note' },
+          el('summary', {}, 'Пояснение'),
+          el('p', { class: 'note' }, config.note),
+        )
+      : undefined,
     fields.length > 0
       ? el(
           'details',
@@ -160,7 +198,18 @@ function ruleRow(ruleId: string, config: RuleConfig): RuleRow {
       for (const { key, field } of fields) {
         const result = field.read();
         if (!result.ok) {
-          notify(ru.editorBadJson(`${ruleId}.${key}`), true);
+          const control = field.element.querySelector('input,textarea');
+          if (control instanceof HTMLElement) {
+            const panel = control.closest('details');
+            if (panel) panel.open = true;
+            control.focus();
+          }
+          notify(
+            control instanceof HTMLInputElement
+              ? 'Введите число для правила ' + ruleId + '.'
+              : ru.editorBadJson(`${ruleId}.${key}`),
+            true,
+          );
           return undefined;
         }
         params[key] = result.value;
@@ -190,7 +239,7 @@ export function renderProfileEditor(base: Profile, handlers: EditorHandlers): HT
     // «Темы проекта» (решение В4): по одной на строке, «Название: слово1, слово2».
     const topicsArea = el('textarea', {
       id: 'editor-topics',
-      rows: '5',
+      rows: '2',
       'aria-describedby': 'editor-topics-hint',
     });
     topicsArea.value = (profile.structure?.projectTopics ?? [])
@@ -282,6 +331,53 @@ export function renderProfileEditor(base: Profile, handlers: EditorHandlers): HT
       return b;
     };
 
+    const search = el('input', {
+      type: 'search',
+      id: 'rule-search',
+      placeholder: 'Например, красная строка или PR-03',
+    });
+    const categoryFilter = el(
+      'select',
+      { 'aria-label': 'Раздел правил' },
+      el('option', { value: '' }, 'Все разделы'),
+      ...[...byCategory.keys()].map((key) =>
+        el('option', { value: key }, CATEGORY_NAMES[key] ?? key),
+      ),
+    );
+    const count = el('span', { class: 'muted', 'aria-live': 'polite' });
+    const filter = () => {
+      const term = search.value.trim().toLowerCase().replaceAll('ё', 'е');
+      let visible = 0;
+      for (const row of rows) {
+        const category = RULES_BY_ID.get(row.ruleId)?.category ?? '';
+        const text = [
+          row.ruleId,
+          RULE_TEXTS[row.ruleId]?.title,
+          CATEGORY_NAMES[category],
+          profile.rules[row.ruleId]?.note,
+        ]
+          .join(' ')
+          .toLowerCase()
+          .replaceAll('ё', 'е');
+        row.element.hidden =
+          Boolean(categoryFilter.value && categoryFilter.value !== category) ||
+          !term.split(/\s+/).every((word) => text.includes(word));
+        if (!row.element.hidden) visible++;
+      }
+      for (const group of root.querySelectorAll<HTMLElement>('.rule-group'))
+        group.hidden = !group.querySelector('.rule-row:not([hidden])');
+      count.textContent = visible
+        ? `Правил найдено — ${visible}`
+        : 'Нет совпадений. Измените запрос или выберите другой раздел.';
+    };
+    search.addEventListener('input', filter);
+    categoryFilter.addEventListener('change', filter);
+    const reset = button('Очистить поиск', () => {
+      search.value = '';
+      categoryFilter.value = '';
+      filter();
+      search.focus();
+    });
     root.replaceChildren(
       el('h2', { id: 'editor-title', tabindex: '-1' }, ru.editorTitle),
       el('p', { class: 'muted' }, ru.editorIntro),
@@ -304,27 +400,45 @@ export function renderProfileEditor(base: Profile, handlers: EditorHandlers): HT
           },
           true,
         ),
-        button(ru.editorReset, () => {
-          const original = handlers.defaults(profile.id.replace(/-my$/, ''));
-          if (original) render({ ...original, id: profile.id, title: profile.title });
-        }),
-        button(ru.editorSave, () => {
-          const profile = validated();
-          if (profile) downloadFile(`${profile.id}.json`, JSON.stringify(profile, null, 2));
-        }),
-        button(ru.editorLoad, () => {
-          fileInput.click();
-        }),
-        button(ru.editorShare, () => {
-          const profile = validated();
-          if (!profile) return;
-          const url = `${location.origin}${location.pathname}${profileToHash(profile)}`;
-          void copyText(url).then((ok) => {
-            handlers.notify(ok ? ru.editorShared : ru.copyFailed, !ok);
-          });
-        }),
         button(ru.closeEditor, handlers.onClose),
-        fileInput,
+      ),
+      el(
+        'details',
+        { class: 'sharing' },
+        el('summary', {}, 'Импорт, экспорт и сброс настроек'),
+        el(
+          'div',
+          { class: 'toolbar' },
+          button(ru.editorReset, () => {
+            const original = handlers.defaults(profile.id.replace(/-my$/, ''));
+            if (original) render({ ...original, id: profile.id, title: profile.title });
+          }),
+          button(ru.editorSave, () => {
+            const profile = validated();
+            if (profile) downloadFile(`${profile.id}.json`, JSON.stringify(profile, null, 2));
+          }),
+          button(ru.editorLoad, () => {
+            fileInput.click();
+          }),
+          button(ru.editorShare, () => {
+            const profile = validated();
+            if (!profile) return;
+            const url = `${location.origin}${location.pathname}${profileToHash(profile)}`;
+            void copyText(url).then((ok) => {
+              handlers.notify(ok ? ru.editorShared : ru.copyFailed, !ok);
+            });
+          }),
+          fileInput,
+        ),
+      ),
+      el(
+        'div',
+        { class: 'rule-search' },
+        el('label', { for: 'rule-search' }, 'Поиск правил'),
+        search,
+        categoryFilter,
+        reset,
+        count,
       ),
       ...[...byCategory].map(([category, list]) =>
         el(
@@ -345,6 +459,7 @@ export function renderProfileEditor(base: Profile, handlers: EditorHandlers): HT
           ]
         : []),
     );
+    filter();
   };
 
   // Встроенный профиль не меняем: редактируем его копию «(мой)».

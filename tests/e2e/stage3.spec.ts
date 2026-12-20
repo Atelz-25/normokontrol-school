@@ -19,7 +19,15 @@ test('новая версия файла: блок «было / стало» с 
   await page.goto('./');
   await upload(page, 'версия-1.docx', FIXTURES['PR-06']!.bad());
   await expect(page.locator('.compare')).toHaveCount(0);
-  await upload(page, 'версия-2.docx', FIXTURES['PR-06']!.good());
+  const selecting = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Сравнить с новой версией' }).click();
+  await (
+    await selecting
+  ).setFiles({
+    name: 'версия-2.docx',
+    mimeType: DOCX,
+    buffer: Buffer.from(FIXTURES['PR-06']!.good()),
+  });
   const block = page.locator('.compare');
   // 3 пустых абзаца (PR-06) и доля пустых абзацев (VL-02).
   await expect(block).toContainText('Исправлено: 4');

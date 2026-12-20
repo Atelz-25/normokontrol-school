@@ -73,6 +73,15 @@ export function renderPdfResult(
     );
   });
 
+  const full = el(
+    'button',
+    { type: 'button', class: 'secondary pdf-upload' },
+    'Выбрать DOCX для полной проверки',
+  );
+  full.addEventListener('click', actions.onOtherFile);
+  items.sort(
+    (a, b) => Number(a.classList.contains('passed')) - Number(b.classList.contains('passed')),
+  );
   return el(
     'div',
     { class: 'result pdf-result' },
@@ -91,6 +100,8 @@ export function renderPdfResult(
         { class: 'verdict-main' },
         el('h1', { id: 'report-title', tabindex: '-1' }, ru.verdict[verdict]),
         el('p', { class: 'verdict-line' }, ru.pdfLine(failed.length, applicable.length)),
+        el('p', { class: 'soft' }, 'PDF · Проверка внешнего вида'),
+        full,
       ),
     ),
     el(

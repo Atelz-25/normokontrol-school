@@ -1,3 +1,4 @@
+import { createEditor } from './ui/editor.ts';
 // Сайт целиком: навигация, четыре экрана и переходы между состояниями проверки.
 // Экраны выбираются по адресу после «#» (#/, #/teacher, #/profile, #/how), поэтому кнопка
 // «Назад» в браузере работает. Тяжёлая работа идёт в Web Worker, здесь только интерфейс.
@@ -137,12 +138,56 @@ function fillProfiles(): void {
   sheet.update(profile);
 }
 
+const example = el('button', { type: 'button', class: 'link' }, 'Открыть пример в редакторе');
+example.addEventListener('click', (event) => {
+  event.stopPropagation();
+  const id = requestId;
+  void import('./ui/example.ts')
+    .then(({ exampleFile }) => {
+      if (id === requestId) return acceptFile(exampleFile());
+    })
+    .catch(() => {
+      showMessage('Не удалось открыть пример. Выберите файл DOCX.', true);
+    });
+});
+const upload = el(
+  'div',
+  { class: 'upload' },
+  el('div', { class: 'actions' }, chooseButton, input),
+  el('p', { class: 'drop-caption' }, ru.dropHint),
+  el('p', { class: 'formats' }, 'DOCX  ·  PDF'),
+  example,
+);
+drop.append(upload);
+drop.addEventListener('click', (event) => {
+  if (
+    !drop.classList.contains('busy') &&
+    event.target !== input &&
+    !chooseButton.contains(event.target as Node)
+  )
+    chooseButton.click();
+});
 const startText = el(
   'div',
   { class: 'start-text' },
   el('h1', { id: 'start-title', tabindex: '-1' }, ru.startTitle),
   el('p', { class: 'lead' }, ru.startLead),
-  el('div', { class: 'actions' }, chooseButton, el('span', { class: 'soft' }, ru.dropHint), input),
+  el(
+    'div',
+    { class: 'format-guide' },
+    el(
+      'p',
+      {},
+      el('b', {}, 'Word · DOCX'),
+      el('span', {}, 'Полная проверка, план исправлений и автоматические правки.'),
+    ),
+    el(
+      'p',
+      {},
+      el('b', {}, 'PDF'),
+      el('span', {}, 'Быстрая проверка внешнего вида без изменения файла.'),
+    ),
+  ),
   el('p', { class: 'requirements' }, `${ru.requirementsLine} `, requirementName, ' ', changeButton),
   profileField,
   el('p', { class: 'template-line' }, ru.templateHint, ' ', templateButton()),
@@ -188,11 +233,40 @@ const howScreen = el(
     'div',
     { class: 'how' },
     el('h1', { id: 'how-title', tabindex: '-1' }, ru.nav.how),
-    ...ru.howSections.flatMap(([title, text]) => [el('h2', {}, title), el('p', {}, text)]),
-    el('h2', {}, ru.privacyHowTitle),
-    el('p', {}, ru.privacyHow),
-    el('h2', {}, ru.scoreHow),
-    el('p', {}, ru.scoreFormula),
+    el(
+      'ol',
+      { class: 'guide' },
+      ...[
+        [
+          'Выберите требования',
+          'По умолчанию действует профиль «Наша школа». На главной странице его можно изменить.',
+        ],
+        [
+          'Загрузите работу',
+          'Выберите DOCX для полной проверки или PDF для проверки внешнего вида.',
+        ],
+        [
+          'Разберите замечания',
+          'Раскройте проверку или выберите пункт плана. «Показать в тексте» откроет нужный абзац.',
+        ],
+        [
+          'Скачайте копию',
+          'Кнопка «Исправить и скачать» доступна, когда есть автоматические правки. Остальное исправьте в Word и сравните версии.',
+        ],
+      ].map(([title, text]) => el('li', {}, el('b', {}, title), el('p', {}, text))),
+    ),
+    el('a', { href: ROUTES.check, class: 'back-link' }, 'К проверке работы →'),
+    el('h2', {}, 'Частые вопросы'),
+    ...ru.howSections.map(([title, text]) =>
+      el('details', { class: 'fold' }, el('summary', {}, title), el('p', {}, text)),
+    ),
+    el(
+      'details',
+      { class: 'fold' },
+      el('summary', {}, ru.privacyHowTitle),
+      el('p', {}, ru.privacyHow),
+    ),
+    el('details', { class: 'fold' }, el('summary', {}, ru.scoreHow), el('p', {}, ru.scoreFormula)),
   ),
 );
 const screens: Record<Route, HTMLElement> = {
@@ -222,9 +296,14 @@ function showMessage(text: string, isError = false, visible = isError): void {
 type CheckState = 'start' | 'checking' | 'result';
 function setCheckState(state: CheckState): void {
   start.hidden = state === 'result';
+  if (links[0]) links[0].textContent = state === 'result' ? 'Мой отчёт' : ru.nav.check;
+  upload.hidden = state !== 'start';
   startText.hidden = state !== 'start';
   checkingText.hidden = state !== 'checking';
-  if (state !== 'result') results.replaceChildren();
+  if (state !== 'result') {
+    editor = undefined;
+    results.replaceChildren();
+  }
 }
 
 // Лист из зоны загрузки «переезжает» в колонку «Текст работы» (View Transitions API).
@@ -242,6 +321,7 @@ function withTransition(change: () => void): void {
 }
 
 // --- отчёт ----------------------------------------------------------------
+let editor: { report: Report; node: HTMLElement } | undefined;
 function renderResults(reveal = false): void {
   if (!lastReport || !lastFile) return;
   const report = lastReport;
@@ -288,6 +368,26 @@ function renderResults(reveal = false): void {
       showMessage(text, isError, true);
     },
   });
+  if (editor?.report !== report) {
+    const node = createEditor(
+      { report, bytes: lastFile.bytes, map: lastMap },
+      lastFile.name,
+      profile,
+      (next) => {
+        if (lastReport !== editor?.report || editor?.node !== node || !lastFile) return;
+        previousReport = lastReport;
+        lastFile = { ...lastFile, bytes: next.bytes };
+        lastReport = next.report;
+        lastMap = next.map;
+        editor.report = next.report;
+        dismissed.clear();
+        done.clear();
+        renderResults();
+      },
+    );
+    editor = { report, node };
+  }
+  view.querySelector('.filebar')?.after(editor.node);
   results.replaceChildren(view);
   if (reveal) revealInOrder([...view.children].slice(2, 6));
 }
@@ -332,13 +432,17 @@ function runCheck(): void {
     lastReport = response.report;
     rememberAttempt(file.name, response.report);
     lastMap = response.map;
-    showMessage(ru.checked(file.name));
+    if (id !== requestId) return;
     // Фокус ставим внутри перехода: при View Transitions новая страница строится чуть позже.
     withTransition(() => {
+      if (id !== requestId) return;
       setCheckState('result');
       renderResults(true);
-      window.scrollTo({ top: 0 });
-      document.getElementById('report-title')?.focus({ preventScroll: true });
+      showMessage(ru.checked(file.name));
+      if (!checkScreen.hidden) {
+        window.scrollTo({ top: 0 });
+        document.getElementById('report-title')?.focus({ preventScroll: true });
+      }
     });
   });
 }
@@ -349,6 +453,7 @@ async function runFix(ruleIds: string[]): Promise<void> {
   const file = lastFile;
   const before = lastReport;
   const response = await fix(file.bytes, profile, file.name, ruleIds);
+  if (lastReport !== before || lastFile !== file) return;
   if (!response.ok) {
     showMessage(ru.fixFailed, true);
     return;
@@ -430,10 +535,12 @@ async function runPdfCheck(file: File): Promise<void> {
     return;
   }
   lastPdf = { name: file.name, doc };
-  showMessage(ru.checked(file.name));
   withTransition(() => {
+    if (id !== requestId) return;
     setCheckState('result');
+    showMessage(ru.checked(file.name));
     showPdfResult();
+    if (checkScreen.hidden) return;
     window.scrollTo({ top: 0 });
     document.getElementById('report-title')?.focus({ preventScroll: true });
   });
@@ -455,8 +562,7 @@ async function acceptFile(file: File): Promise<void> {
     return;
   }
   // Новая версия той же работы — сравниваем с прошлой; другой файл — начинаем заново.
-  // Без кнопки «Другой файл» следующий файл тоже считается новой версией, как раньше.
-  previousReport = compareNext || lastReport ? lastReport : undefined;
+  previousReport = compareNext ? lastReport : undefined;
   compareNext = false;
   lastFile = { name: file.name, bytes: await file.arrayBuffer() };
   dismissed.clear();
@@ -465,6 +571,8 @@ async function acceptFile(file: File): Promise<void> {
 }
 
 function selectProfile(next: Profile): void {
+  dismissed.clear();
+  done.clear();
   // С другими требованиями сравнивать версии нечестно: сравнение начинаем заново.
   previousReport = undefined;
   profile = next;
@@ -493,7 +601,31 @@ function templateButton(className = 'link'): HTMLButtonElement {
 }
 
 // --- экран «Требования»: редактор ------------------------------------------
+function profilePicker(): HTMLElement {
+  const picker = el(
+    'select',
+    { 'aria-label': 'Выбор профиля' },
+    ...allProfiles().map((p) => el('option', { value: p.id }, p.title)),
+  );
+  picker.value = profile.id;
+  picker.addEventListener('change', () => {
+    const next = findProfile(picker.value);
+    if (next) {
+      selectProfile(next);
+      renderProfileScreen();
+      profileScreen.querySelector('select')?.focus();
+    }
+  });
+  return el('label', { class: 'picker' }, 'Проверять по требованиям', picker);
+}
 function renderProfileScreen(): void {
+  const picker = profilePicker();
+  const goEditor = el('button', { type: 'button', class: 'primary' }, 'Настроить правила');
+  goEditor.addEventListener('click', () => {
+    const search = document.getElementById('rule-search');
+    search?.focus({ preventScroll: true });
+    search?.scrollIntoView({ block: 'start' });
+  });
   const editor = renderProfileEditor(profile, {
     onApply: (edited) => {
       customProfiles = [...customProfiles.filter((p) => p.id !== edited.id), edited];
@@ -501,6 +633,7 @@ function renderProfileScreen(): void {
       selectProfile(edited);
       showMessage(ru.editorApplied(edited.title), false, true);
       renderProfileScreen();
+      window.scrollTo({ top: 0 });
     },
     onClose: () => {
       location.hash = ROUTES.check;
@@ -515,8 +648,14 @@ function renderProfileScreen(): void {
       'div',
       { class: 'profile-head' },
       el('h1', { id: 'profile-title', tabindex: '-1' }, ru.profileTitle),
-      el('p', {}, ru.profileCurrent(profile.title)),
-      el('p', {}, templateButton('secondary')),
+      picker,
+      el(
+        'div',
+        { class: 'toolbar' },
+        goEditor,
+        templateButton('secondary'),
+        el('a', { class: 'back-link', href: ROUTES.check }, 'К проверке →'),
+      ),
     ),
     renderMemo(profile),
     editor,
@@ -525,12 +664,17 @@ function renderProfileScreen(): void {
 
 // --- экран «Для учителя» -----------------------------------------------------
 function renderTeacherScreen(): void {
+  const current = teacherScreen.querySelector('.batch-profile');
+  if (current) current.textContent = profile.title;
   if (teacherScreen.childElementCount > 0) return; // таблица сохраняется между переходами
   teacherScreen.append(
     renderTeacher(
       () => profile,
-      (name, bytes, report, map) => {
+      (name, bytes, report, map, checkedProfile) => {
         previousReport = undefined;
+        profile = checkedProfile;
+        fillProfiles();
+        lastPdf = undefined;
         lastFile = { name, bytes };
         lastReport = report;
         lastMap = map;
@@ -560,6 +704,7 @@ const TITLES: Record<Route, string> = {
 };
 function showRoute(focus: boolean): void {
   const route = routeOf(location.hash);
+
   if (route === 'teacher') renderTeacherScreen();
   if (route === 'profile') renderProfileScreen();
   for (const [name, screen] of Object.entries(screens)) screen.hidden = name !== route;
@@ -575,7 +720,8 @@ function showRoute(focus: boolean): void {
       : route === 'check' && !start.hidden && checkingText.hidden
         ? TITLES.check
         : TITLES[route];
-  document.getElementById(title)?.focus();
+  window.scrollTo({ top: 0 });
+  document.getElementById(title)?.focus({ preventScroll: true });
   revealInOrder([screens[route]]);
 }
 window.addEventListener('hashchange', () => {
@@ -630,7 +776,7 @@ const dropTarget = (): HTMLElement => (start.hidden ? document.body : drop);
 document.addEventListener('dragover', (event) => {
   if (!event.dataTransfer?.types.includes('Files') && start.hidden) return;
   event.preventDefault();
-  if (dropTarget() === drop) drop.classList.toggle('over', drop.contains(event.target as Node));
+  if (routeOf(location.hash) === 'check' && dropTarget() === drop) drop.classList.add('over');
 });
 document.addEventListener('dragleave', (event) => {
   if (!drop.contains(event.relatedTarget as Node | null)) drop.classList.remove('over');
@@ -638,9 +784,10 @@ document.addEventListener('dragleave', (event) => {
 document.addEventListener('drop', (event) => {
   event.preventDefault();
   drop.classList.remove('over');
-  if (dropTarget() === drop && !drop.contains(event.target as Node)) return;
+  if (routeOf(location.hash) !== 'check') return;
   const file = event.dataTransfer?.files[0];
   if (file) {
+    compareNext = false;
     void acceptFile(file);
     return;
   }

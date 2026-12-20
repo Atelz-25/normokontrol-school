@@ -35,10 +35,9 @@ test('смена профиля перепроверяет тот же файл'
   await expect(page.getByRole('status')).toContainText('Готово');
   // В типовом профиле размер шрифта 14 pt, а файл набран 12 pt.
   await expect(page.locator('.plan-item[data-rules~="FT-02"]')).toHaveCount(0);
-  await page.getByRole('link', { name: 'Проверить работу' }).click();
-  // После проверки зона загрузки свёрнута: требования меняют через «Другой файл» не нужно —
-  // выбор требований остаётся на месте, хоть и скрыт; меняем его напрямую.
-  await page.getByLabel('Требования').selectOption('school-default', { force: true });
+  await page.getByRole('link', { name: 'Требования', exact: true }).click();
+  await page.getByLabel('Выбор профиля').selectOption('school-default');
+  await page.getByRole('link', { name: 'Мой отчёт' }).click();
   await expect(page.locator('.plan-item[data-rules~="FT-02"]')).toBeVisible();
 });
 
@@ -128,4 +127,78 @@ test('четыре отдельные проверки в отчёте DOCX', as
   await expect(checks.getByText(/Отступ первой строки — 1,1 см/)).toBeVisible();
   await checks.locator('summary').filter({ hasText: 'Недостающие части работы' }).click();
   await expect(checks.getByText('Не найден раздел «Введение».')).toBeVisible();
+});
+
+test('телефон — из замечания к абзацу и обратно к тому же пункту', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('./');
+  await upload(page, 'проект.docx', FIXTURES['PR-03']!.bad());
+  const jump = page.locator('#action-indent').getByRole('button', { name: 'Показать в тексте' });
+  await jump.click();
+  await expect(page.locator('.preview-list li:focus')).toHaveCount(1);
+  await page.locator('.bottombar').getByRole('button', { name: 'К плану' }).click();
+  await expect(jump).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+});
+
+test('поиск в редакторе и выбор другого документа без сравнения', async ({ page }) => {
+  await page.goto('./');
+  await page.locator('.nav-profile').click();
+  await page.getByRole('button', { name: 'Настроить правила' }).click();
+  const search = page.getByLabel('Поиск правил');
+  await expect(search).toBeFocused();
+  await search.fill('PR-03');
+  await expect(page.locator('.rule-row:visible')).toHaveCount(1);
+  await expect(page.locator('#en-PR-03')).toBeVisible();
+  await page.getByRole('button', { name: 'Очистить поиск' }).click();
+  await expect(page.locator('#en-PR-05')).toBeVisible();
+  await page.locator('.nav-check').click();
+  await upload(page, 'первый.docx', FIXTURES['PR-03']!.bad());
+  const choosing = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Другой файл' }).click();
+  await (
+    await choosing
+  ).setFiles({
+    name: 'второй.docx',
+    mimeType: DOCX,
+    buffer: Buffer.from(FIXTURES['PR-03']!.good()),
+  });
+  await expect(page.locator('.file-name')).toHaveText('второй.docx');
+  await expect(page.locator('.compare')).toHaveCount(0);
+});
+
+test('Редактор — предпросмотр, отмена и проверка скачанной копии', async ({ page }) => {
+  await page.goto('./');
+  await page.getByText('Открыть пример в редакторе').click();
+  const editor = page.locator('#nk-edit');
+  const click = (name: string) => editor.getByRole('button', { name, exact: true }).click();
+  await expect(editor.locator('.hit')).toHaveCSS('text-indent', '0px');
+  await click('Будет');
+  await expect(editor.locator('.hit.after')).not.toHaveCSS('text-indent', '0px');
+  await click('Исправить');
+  await expect(editor.locator('.counts')).toContainText('Автоматически — 6');
+  await click('Отменить');
+  await click('Автокоррекция · 7');
+  await expect(editor.locator('.pick')).toHaveCount(7);
+  await expect(
+    editor.locator('.pick').filter({ hasText: 'Титульный лист по образцу' }),
+  ).toBeVisible();
+  await expect(
+    editor.locator('.pick').filter({ hasText: 'Таблица паспорта проекта' }),
+  ).toBeVisible();
+  await expect(editor.locator('.pick').filter({ hasText: 'Содержание с точками' })).toBeVisible();
+  await click('Применить · 7');
+  const downloaded = page.waitForEvent('download');
+  await click('Скачать копию');
+  const download = await downloaded;
+  const buffer = await import('node:fs/promises').then(async (fs) =>
+    fs.readFile(await download.path()),
+  );
+  await upload(page, download.suggestedFilename(), buffer);
+  await expect(page.locator('.file-name')).toHaveText(download.suggestedFilename());
+  await expect(editor.locator('.counts')).toContainText('Автоматически — 0');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await click('В тексте');
+  await expect(editor.locator('.ed-sheet')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

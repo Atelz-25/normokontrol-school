@@ -66,6 +66,7 @@ export type ParagraphRole =
   | 'other';
 
 export interface Paragraph {
+  dotLeader?: boolean;
   index: number; // сквозной номер w:p в документе (включая ячейки таблиц), с 1
   sectionIndex: number; // с 1
   text: string; // \t — табуляция, \n — ручной перенос строки
@@ -97,6 +98,7 @@ export interface Paragraph {
 export type TableRole = 'passport-table' | 'generic';
 
 export interface Table {
+  layout?: 'ready' | 'plain' | 'complex';
   index: number;
   rows: number;
   firstParagraph: number;
@@ -132,6 +134,7 @@ export interface Section {
 }
 
 export interface DocModel {
+  unlinkedStyles?: boolean;
   paragraphs: Paragraph[];
   tables: Table[];
   sections: Section[];

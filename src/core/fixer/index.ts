@@ -18,6 +18,7 @@ import { readDocx } from '../reader/index.ts';
 import { emptySeries } from '../rules/empty.ts';
 import { numberSpec, strings, type NumberSpec } from '../rules/params.ts';
 import { NS, children, isElement } from '../xml.ts';
+import { formatLayout } from './layout.ts';
 import { FIXABLE } from './fixable.ts';
 import { ensureChild, ensureFirst, removeAttr, setAttr, wElements } from './ooxml.ts';
 
@@ -26,6 +27,7 @@ export { FIXABLE } from './fixable.ts';
 export interface FixResult {
   bytes: Uint8Array;
   applied: Record<string, number>; // сколько мест исправлено по каждому правилу
+  removed: number[];
   notes: string[]; // коды пояснений для интерфейса
 }
 
@@ -84,6 +86,7 @@ export function fixDocx(
   profile: Profile,
   ruleIds: string[],
   limits: ArchiveLimits = DEFAULT_LIMITS,
+  scope?: Record<string, number[]>,
 ): FixResult {
   const model: DocModel = readDocx(bytes, limits);
   const report = checkModel(model, profile);
@@ -92,6 +95,10 @@ export function fixDocx(
   // Правило выбрано и в отчёте есть замечания (для полей и листа — без номеров абзацев).
   const failed = (id: string): boolean =>
     selected.has(id) && report.results.some((r) => r.ruleId === id && r.status === 'fail');
+  const allowed = new Map(
+    Object.entries(scope ?? {}).map(([id, indices]) => [id, new Set(indices)]),
+  );
+  const includes = (id: string, i: number) => !scope || allowed.get(id)?.has(i) === true;
   const findings = (id: string): number[] => {
     const result = report.results.find((r) => r.ruleId === id);
     if (!selected.has(id) || result?.status !== 'fail') return [];
@@ -99,7 +106,7 @@ export function fixDocx(
       ...new Set(
         result.findings
           .map((f) => f.location.paragraphIndex)
-          .filter((i): i is number => i !== undefined),
+          .filter((i): i is number => i !== undefined && includes(id, i)),
       ),
     ];
   };
@@ -140,17 +147,21 @@ export function fixDocx(
         target(numberSpec(params(id), 'Mm', { mode: 'equals', value: 20, tolerance: 1 })) * 56.7,
       ),
     );
-    for (const sectPr of sections) setAttr(ensureChild(sectPr, 'pgMar'), side, twips);
-    count(id, sections.length);
+    for (const [i, sectPr] of sections.entries())
+      if (includes(id, i + 1)) {
+        count(id);
+        setAttr(ensureChild(sectPr, 'pgMar'), side, twips);
+      }
   }
   if (failed('PG-01')) {
-    for (const sectPr of sections) {
+    for (const [i, sectPr] of sections.entries()) {
+      if (!includes('PG-01', i + 1)) continue;
+      count('PG-01');
       const size = ensureChild(sectPr, 'pgSz');
       setAttr(size, 'w', '11906');
       setAttr(size, 'h', '16838');
       removeAttr(size, 'orient');
     }
-    count('PG-01', sections.length);
   }
 
   // --- Шрифт ---
@@ -311,13 +322,24 @@ export function fixDocx(
 
   // --- Разрывы страниц перед частями ---
   for (const index of findings('PB-01')) {
-    ensureChild(pPrOf(index) ?? body, 'pageBreakBefore');
+    setAttr(ensureChild(pPrOf(index) ?? body, 'pageBreakBefore'), 'val', '1');
     count('PB-01');
+  }
+
+  for (const layout of report.layout ?? []) {
+    if (
+      ruleIds.includes(layout.id) &&
+      includes(layout.id, layout.index) &&
+      formatLayout(layout, model, paragraphs, notes)
+    )
+      count(layout.id);
   }
 
   // --- Пустые абзацы: удаляем последними, когда все ссылки на элементы уже использованы ---
   // Не трогаем титульный лист (RULES-SCHOOL, раздел 5) и самый последний абзац документа.
-  const toDelete = new Set<number>(findings('PR-06'));
+  const removed: number[] = [];
+  const empty = new Set(findings('PR-06'));
+  const toDelete = new Set(empty);
   const seriesStarts = new Set(findings('PR-10'));
   for (const run of emptySeries(model))
     if (seriesStarts.has(run[0]?.index ?? -1)) for (const p of run) toDelete.add(p.index);
@@ -330,11 +352,38 @@ export function fixDocx(
     if (!el?.parentNode) continue;
     el.parentNode.removeChild(el);
     if (paragraph.list) numberedDeleted += 1;
-    count(findings('PR-06').includes(index) ? 'PR-06' : 'PR-10');
+    removed.push(index);
+    count(empty.has(index) ? 'PR-06' : 'PR-10');
   }
   if (numberedDeleted > 0) notes.push('numbered-empties');
 
   // --- Сборка нового файла ---
+  // Восстанавливаем связь только по отдельному запросу из редактора.
+  if (model.unlinkedStyles && ruleIds.includes('link-styles')) {
+    const path = 'word/_rels/document.xml.rels';
+    const links = new DOMParser().parseFromString(
+      entries[path]
+        ? new TextDecoder().decode(entries[path])
+        : '<Relationships xmlns="' + NS.rel + '"/>',
+      'text/xml',
+    );
+    const root = links.documentElement;
+    if (!root) throw new DocxError('broken');
+    const ids = new Set(
+      Array.from(root.getElementsByTagNameNS(NS.rel, 'Relationship')).map((r) =>
+        r.getAttribute('Id'),
+      ),
+    );
+    let id = 'rIdStyles';
+    for (let n = 1; ids.has(id); n++) id = 'rIdStyles' + String(n);
+    const link = links.createElementNS(NS.rel, 'Relationship');
+    link.setAttribute('Id', id);
+    link.setAttribute('Type', NS.r + '/styles');
+    link.setAttribute('Target', 'styles.xml');
+    root.appendChild(link);
+    entries[path] = strToU8(new XMLSerializer().serializeToString(links));
+    count('link-styles');
+  }
   const updated = {
     ...entries,
     'word/document.xml': strToU8(new XMLSerializer().serializeToString(doc)),
@@ -347,5 +396,5 @@ export function fixDocx(
       ]),
     ),
   );
-  return { bytes: out, applied, notes };
+  return { bytes: out, applied, notes, removed };
 }

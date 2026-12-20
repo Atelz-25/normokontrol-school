@@ -1,5 +1,5 @@
 // «Паспорт документа» (бриф, раздел 8): статистика, а не правила. Оценку не меняет.
-import type { DocModel, ParagraphRole, Zone } from '../model/types.ts';
+import type { DocModel, ParagraphFormat, ParagraphRole, Zone } from '../model/types.ts';
 import { round } from '../units.ts';
 
 export interface DocumentPassport {
@@ -25,6 +25,16 @@ export interface PreviewParagraph {
   zone: Zone;
   isEmpty: boolean;
   inTable: boolean;
+  passportCell?: { table: number; row: number; column: number; framed: boolean };
+  dotLeader?: boolean;
+  bold?: boolean;
+  format?: ParagraphFormat;
+  section?: number;
+  approxPage?: number;
+  breakBefore?: boolean;
+  drawing?: boolean;
+  font?: string;
+  sizePt?: number;
 }
 
 const HEADING_ROLES = new Set<ParagraphRole>(['part-heading', 'heading', 'sub-heading']);
@@ -60,5 +70,26 @@ export function previewParagraphs(doc: DocModel): PreviewParagraph[] {
     zone: p.zone,
     isEmpty: p.isEmpty,
     inTable: p.table !== undefined,
+    passportCell:
+      p.table &&
+      doc.tables[p.table.tableIndex - 1]?.role === 'passport-table' &&
+      doc.tables[p.table.tableIndex - 1]?.layout !== 'complex'
+        ? {
+            table: p.table.tableIndex,
+            row: p.table.row,
+            column: p.table.cell,
+            framed: doc.tables[p.table.tableIndex - 1]?.layout === 'ready',
+          }
+        : undefined,
+    dotLeader: p.dotLeader,
+    bold: p.runs[0]?.bold,
+    format: p.format,
+    section: p.sectionIndex,
+    approxPage: doc.hasLastRenderedPageBreaks ? p.approxPage : undefined,
+    breakBefore:
+      p.pageBreakAtStart || p.format.pageBreakBefore || doc.paragraphs[p.index - 2]?.pageBreakAtEnd,
+    drawing: p.containsDrawing,
+    font: p.runs[0]?.font,
+    sizePt: p.runs[0]?.sizePt,
   }));
 }

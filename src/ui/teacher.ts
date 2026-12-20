@@ -51,8 +51,15 @@ export function rowsToCsv(
 
 export function renderTeacher(
   getProfile: () => Profile,
-  onOpen: (name: string, bytes: ArrayBuffer, report: Report, map: MapParagraph[]) => void,
+  onOpen: (
+    name: string,
+    bytes: ArrayBuffer,
+    report: Report,
+    map: MapParagraph[],
+    checkedProfile: Profile,
+  ) => void,
 ): HTMLElement {
+  let batch = getProfile();
   let rows: Row[] = [];
   let sortColumn = 0;
   let ascending = true;
@@ -107,7 +114,7 @@ export function renderTeacher(
         const report = row.report;
         open = el('button', { type: 'button', class: 'link' }, ru.teacherOpenReport);
         open.addEventListener('click', () => {
-          onOpen(row.name, row.bytes, report, row.map ?? []);
+          onOpen(row.name, row.bytes, report, row.map ?? [], batch);
         });
         // Готовый текст для ученика: оценка и три главных действия из плана исправления.
         feedback = el(
@@ -116,7 +123,7 @@ export function renderTeacher(
           ru.teacherFeedback,
         );
         feedback.addEventListener('click', () => {
-          const plan = buildPlan(report, getProfile(), new Set());
+          const plan = buildPlan(report, batch, new Set());
           const items = plan.actions
             .filter((a) => a.severity !== 'info')
             .slice(0, 3)
@@ -162,15 +169,28 @@ export function renderTeacher(
   input.addEventListener('change', () => {
     const files = [...(input.files ?? [])];
     input.value = '';
-    if (files.length === 0) return;
+    runBatch(files);
+  });
+  function runBatch(files: File[]): void {
+    if (!files.length || choose.disabled) return;
+    if (files.some((file) => !file.name.toLowerCase().endsWith('.docx'))) {
+      status.textContent =
+        'Выберите только файлы DOCX. Отдельный PDF можно проверить на главной странице.';
+      return;
+    }
     void (async () => {
+      batch = getProfile();
+      const used = tableSlot.parentElement?.querySelector('.batch-used');
+      if (used) used.textContent = 'Результаты по требованиям «' + batch.title + '»';
+      choose.disabled = true;
+      tableSlot.replaceChildren();
       rows = [];
       csvButton.hidden = true;
       // По одной работе: Worker один, а таблица заполняется по мере проверки.
       for (const [i, file] of files.entries()) {
         status.textContent = ru.teacherProgress(i, files.length);
         const bytes = await file.arrayBuffer();
-        const response = await check(bytes, getProfile(), file.name);
+        const response = await check(bytes, batch, file.name);
         rows.push(
           response.ok
             ? {
@@ -189,15 +209,51 @@ export function renderTeacher(
       }
       status.textContent = ru.teacherDone(files.length);
       csvButton.hidden = false;
-    })();
+    })()
+      .catch(() => {
+        status.textContent =
+          'Не удалось прочитать файл. Проверьте доступ к документам и повторите выбор.';
+      })
+      .finally(() => {
+        choose.disabled = false;
+      });
+  }
+  const upload = el(
+    'div',
+    { class: 'batch-upload' },
+    choose,
+    el('span', { class: 'soft' }, 'или перетащите сюда файлы DOCX'),
+    input,
+  );
+  upload.addEventListener('dragover', (event) => {
+    event.preventDefault();
+    upload.classList.add('over');
   });
-
+  upload.addEventListener('dragleave', (event) => {
+    if (!upload.contains(event.relatedTarget as Node | null)) upload.classList.remove('over');
+  });
+  upload.addEventListener('drop', (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    upload.classList.remove('over');
+    runBatch([...(event.dataTransfer?.files ?? [])]);
+  });
   return el(
     'section',
     { class: 'teacher', 'aria-labelledby': 'teacher-title' },
     el('h1', { id: 'teacher-title', tabindex: '-1' }, ru.teacherTitle),
     el('p', { class: 'muted' }, ru.teacherIntro),
-    el('div', { class: 'toolbar' }, choose, csvButton, input),
+    el(
+      'p',
+      {},
+      'Для следующей проверки · ',
+      el('b', { class: 'batch-profile' }, getProfile().title),
+      ' ',
+      el('a', { href: '#/profile' }, 'Изменить'),
+    ),
+    upload,
+    el('p', { class: 'batch-used' }),
+    csvButton,
     status,
     tableSlot,
   );

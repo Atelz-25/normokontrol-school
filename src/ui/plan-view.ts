@@ -42,7 +42,11 @@ export function whereText(finding: Finding, preview: PreviewParagraph[]): string
   if (where.near) {
     const quote = searchText(where.near.text);
     const cut = quote.length < where.near.text.trim().length ? '…' : '';
-    parts.push(`${ru.placeNear[where.near.relation]} «${quote}${cut}»`);
+    parts.push(
+      where.near.relation === 'in' && where.paragraph !== undefined && where.page === undefined
+        ? `«${quote}${cut}»`
+        : `${ru.placeNear[where.near.relation]} «${quote}${cut}»`,
+    );
   }
   return parts.length > 0 ? parts.join(', ') : ru.wholeDocument;
 }
@@ -184,17 +188,30 @@ export function renderPlan(
       action.fix === 'none'
         ? undefined
         : el('span', { class: 'self' }, action.fix === 'all' ? ru.selfAll : ru.selfSome),
-      action.severity === 'error'
-        ? undefined
-        : el('span', { class: `sev sev-${action.severity}` }, SEVERITY_NAMES[action.severity]),
-      el('span', { class: 'ids' }, ruleIds.join(', ')),
+      el('span', { class: `sev sev-${action.severity}` }, SEVERITY_NAMES[action.severity]),
     );
 
     // --- текущее место и переключатель ---
     let position = 0;
     const where = el('span', { class: 'where' });
     const copy = el('button', { type: 'button', class: 'link' }, ru.copySearch);
-    const placeLine = el('p', { class: 'place' }, where, ' ', copy);
+    const message = el('p', { class: 'issue-text' });
+    const jump = el('button', { type: 'button', class: 'link' }, 'Показать в тексте');
+    jump.addEventListener('click', () => {
+      const index = located[position]?.location.paragraphIndex;
+      if (index === undefined) return;
+      current = action.id;
+      shownOnce = true;
+      callbacks.onShow(index, true);
+      callbacks.onPlaceChange(position + 1, located.length);
+    });
+    const placeLine = el(
+      'div',
+      { class: 'place' },
+      message,
+      where,
+      el('div', { class: 'place-links' }, jump, copy),
+    );
     const counter = el('span', { class: 'counter' });
     const prev = el('button', { type: 'button', 'aria-label': ru.prevPlace }, '‹');
     const next = el('button', { type: 'button', 'aria-label': ru.nextPlace }, '›');
@@ -202,7 +219,9 @@ export function renderPlan(
     const showPosition = (): void => {
       const f = located[position];
       if (!f) return;
+      message.textContent = f.message;
       where.textContent = whereText(f, preview);
+      stepper.hidden = located.length < 2;
       counter.textContent = ru.placeOf(position + 1, located.length);
       const near = placeWhere(f, preview).near;
       copy.hidden = near === undefined;
@@ -266,6 +285,7 @@ export function renderPlan(
       }
     }
 
+    howPanel.append(el('small', { class: 'ids' }, 'Правила ' + ruleIds.join(', ')));
     const panels: HTMLElement[] = [whyPanel, howPanel];
     const buttons: HTMLElement[] = [
       toggle(ru.whyShort, whyPanel, (open) => {
@@ -390,6 +410,7 @@ export function renderPlan(
   let single = false;
   const left = el('p', { class: 'left-count', 'aria-live': 'polite' });
 
+  const progress = el('span', { class: 'plan-progress', 'aria-live': 'polite' });
   function arrange(): void {
     const ordered = [
       ...items.filter((i) => !callbacks.done.has(i.action.id)),
@@ -408,7 +429,14 @@ export function renderPlan(
     const hidden = single || expanded ? 0 : Math.max(0, todo.length - VISIBLE);
     moreButton.hidden = hidden === 0;
     moreButton.textContent = ru.morePlan(hidden);
-    left.hidden = !single;
+    progress.textContent = `Готово ${ordered.filter((i) => callbacks.done.has(i.action.id)).length} из ${items.length}`;
+    left.hidden = !single && shown.length > 0;
+    if (!shown.length) {
+      left.textContent = items.length
+        ? 'По этому фильтру пунктов нет. Выберите «Все».'
+        : 'Исправления не нужны.';
+      return;
+    }
     left.textContent = todo.length > 0 ? ru.planLeft(todo.length) : ru.planAllDone;
   }
 
@@ -464,8 +492,15 @@ export function renderPlan(
   const element = el(
     'section',
     { class: 'plan', 'aria-labelledby': 'plan-title', id: 'plan' },
-    el('h2', { id: 'plan-title' }, ru.planTitle),
-    el('p', { class: 'soft intro' }, callbacks.priority ? ru.planIntroPriority : ru.planIntro),
+    el(
+      'div',
+      { class: 'plan-heading' },
+      el('h2', { id: 'plan-title', tabindex: '-1' }, ru.planTitle),
+      items.length ? progress : undefined,
+    ),
+    items.length
+      ? el('p', { class: 'soft intro' }, callbacks.priority ? ru.planIntroPriority : ru.planIntro)
+      : undefined,
     plan.actions.length > 1 ? tools : undefined,
     left,
     list,

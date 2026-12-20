@@ -54,7 +54,8 @@ export function readDocx(
     const core = optional('docProps/core.xml');
     const documentRoot = parseXml(parts.get('word/document.xml') ?? '');
 
-    const rels = readRelationships(optional('word/_rels/document.xml.rels'));
+    const links = optional('word/_rels/document.xml.rels');
+    const rels = readRelationships(links);
     // Колонтитулы: только те, на которые ссылается документ.
     const headerFooterRoots = new Map<string, XmlElement>();
     for (const target of rels.values()) {
@@ -74,6 +75,17 @@ export function readDocx(
       rels,
       headerFooterRoots,
     });
+    // Word не применяет styles.xml без связи из основной части документа.
+    if (
+      parts.has('word/styles.xml') &&
+      (!links ||
+        (links.namespaceURI === NS.rel &&
+          links.localName === 'Relationships' &&
+          !Array.from(links.getElementsByTagNameNS(NS.rel, 'Relationship')).some((rel) =>
+            rel.getAttribute('Type')?.endsWith('/styles'),
+          )))
+    )
+      model.unlinkedStyles = true;
     onStep?.('paragraphs');
     return model;
   } catch (error) {

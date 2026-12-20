@@ -6,6 +6,7 @@
 //   - удалённый текст (w:del) — это правка, его в абзаце уже нет;
 //   - mc:AlternateContent дублирует содержимое: берём только один вариант;
 //   - сложное поле (fldChar begin/separate/end) может тянуться через несколько абзацев.
+import { tableLayout } from '../engine/layout.ts';
 import type {
   DocModel,
   FieldInfo,
@@ -340,7 +341,13 @@ function paragraph(state: WalkState, el: XmlElement, table?: TableContext): void
     !builder.pageBreakAtEnd &&
     !sectPr;
 
+  const tabs = wChild(pPrEl, 'tabs');
   state.paragraphs.push({
+    dotLeader:
+      tabs &&
+      children(tabs, NS.w, 'tab').some(
+        (t) => wAttr(t, 'leader') === 'dot' && wAttr(t, 'val') !== 'clear',
+      ),
     index,
     sectionIndex,
     text,
@@ -376,6 +383,7 @@ function paragraph(state: WalkState, el: XmlElement, table?: TableContext): void
 function tableElement(state: WalkState, el: XmlElement): void {
   const tableIndex = state.tables.length + 1;
   const record: Table = {
+    layout: tableLayout(el),
     index: tableIndex,
     rows: 0,
     firstParagraph: state.paragraphs.length + 1,

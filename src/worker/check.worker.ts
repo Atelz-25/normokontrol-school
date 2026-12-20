@@ -54,7 +54,7 @@ self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
     return;
   }
   try {
-    const fixed = fixDocx(bytes, request.profile, request.ruleIds);
+    const fixed = fixDocx(bytes, request.profile, request.ruleIds, DEFAULT_LIMITS, request.scope);
     const { report, map } = checkWithMap(fixed.bytes, request.profile, {
       fileName: request.fileName,
     });
@@ -69,6 +69,7 @@ self.addEventListener('message', (event: MessageEvent<WorkerRequest>) => {
         ok: true,
         bytes: buffer,
         applied: fixed.applied,
+        removed: fixed.removed,
         notes: fixed.notes,
         report,
         map,

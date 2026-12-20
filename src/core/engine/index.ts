@@ -1,5 +1,6 @@
 // Движок: читает файл, размечает абзацы, запускает правила по профилю, собирает отчёт.
 // Ошибка внутри одного правила не роняет проверку: правило получает статус 'crashed'.
+import { schoolLayout, type Layout } from './layout.ts';
 import { classify, type Classification } from '../classify/index.ts';
 import type { DocModel } from '../model/types.ts';
 import type { Profile, Severity } from '../profiles/types.ts';
@@ -49,6 +50,8 @@ export interface DocumentStats {
 }
 
 export interface Report {
+  layout?: Layout[];
+  unlinkedStyles?: boolean;
   profileId: string;
   results: RuleResult[];
   stats: DocumentStats;
@@ -171,7 +174,9 @@ export function checkModel(doc: DocModel, profile: Profile, options: CheckOption
     results,
     stats: documentStats(doc),
     passport: documentPassport(doc),
+    layout: profile.id === 'school-custom' ? schoolLayout(doc) : [],
     preview: previewParagraphs(doc),
+    unlinkedStyles: doc.unlinkedStyles,
   };
 }
 

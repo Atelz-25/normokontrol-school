@@ -1,0 +1,672 @@
+#nk-edit {
+  --bg: light-dark(#eef0f6, #151822);
+  --ink: light-dark(#1d2038, #eff0ff);
+  --dim: light-dark(#5b6378, #c2c7dc);
+  --line: light-dark(#dce0ea, #3d4155);
+  --paper: light-dark(#fff, #222636);
+  --purple: light-dark(#5240c9, #c4bcff);
+  --lilac: light-dark(#eeecff, #38335f);
+
+  --ok: light-dark(#00694d, #8ae5c4);
+  --mint: light-dark(#dcf6e9, #173f35);
+  --ochre: light-dark(#914111, #ffbe89);
+  --cream: light-dark(#ffedcf, #51381e);
+  --type: 15px;
+  --doc: 17px;
+  container-type: inline-size;
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  font:
+    var(--type)/1.4 'Golos Text',
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: clip;
+}
+#nk-edit * {
+  box-sizing: border-box;
+  min-width: 0;
+}
+#nk-edit :is(h1, h2, h3, p) {
+  margin: 0;
+  color: inherit;
+  font-family: inherit;
+}
+#nk-edit .headline {
+  font-size: 1.35em;
+  letter-spacing: -0.025em;
+  font-weight: 710;
+}
+#nk-edit .icon {
+  height: 1.26em;
+  width: 1.26em;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
+#nk-edit :is(button, label) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+#nk-edit button {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font:
+    600 0.93em/1.28 'Golos Text',
+    Arial,
+    sans-serif;
+  min-height: 39px;
+  padding: 8px 10px;
+  text-align: left;
+}
+#nk-edit :is(button, input, summary):focus-visible {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
+}
+#nk-edit .primary {
+  background: var(--purple);
+  color: var(--paper);
+  padding: 12px 16px;
+}
+#nk-edit .minor {
+  color: var(--purple);
+}
+#nk-edit .nav,
+#nk-edit .ed-tools,
+#nk-edit .row,
+#nk-edit .filters,
+#nk-edit .mode,
+#nk-edit .numbers,
+#nk-edit .stamp,
+#nk-edit .ends {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+#nk-edit .ed-tools {
+  background: var(--paper);
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--line);
+  justify-content: space-between;
+}
+#nk-edit .counts {
+  font-size: 0.92em;
+  color: var(--dim);
+  margin-top: 3px;
+}
+#nk-edit .shell {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1.3fr) minmax(345px, 1fr);
+}
+#nk-edit .thumbs {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 13px 6px;
+  gap: 5px;
+  border-right: 1px solid var(--line);
+}
+#nk-edit .thumb {
+  width: 100%;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 3px 5px;
+  border: 1px solid transparent;
+  color: var(--dim);
+  font-size: 0.82em;
+}
+#nk-edit .thumb[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: var(--lilac);
+  color: var(--purple);
+}
+#nk-edit .folio {
+  display: block;
+  width: 39px;
+  height: 51px;
+  position: relative;
+  padding: 5px;
+  background: var(--paper);
+  box-shadow: 0 1px 5px #11172b23;
+  border-radius: 2px;
+}
+#nk-edit .folio i {
+  display: block;
+  height: 2px;
+  background: var(--line);
+  margin: 3px 0;
+}
+#nk-edit .folio i:first-child {
+  width: 70%;
+  background: var(--dim);
+}
+#nk-edit .folio i:nth-child(4n) {
+  width: 80%;
+}
+#nk-edit .folio .spot {
+  background: light-dark(#f39c51, #ffbe89);
+  height: 4px;
+}
+#nk-edit .space {
+  padding: 12px 20px 18px;
+}
+#nk-edit .numbers {
+  gap: 2px;
+  color: var(--dim);
+  font-size: 0.9em;
+}
+#nk-edit .numbers button {
+  padding: 7px;
+}
+#nk-edit .mode {
+  background: var(--line);
+  border-radius: 9px;
+  padding: 3px;
+  gap: 2px;
+  font-size: 0.92em;
+}
+#nk-edit .mode button {
+  min-height: 32px;
+  padding: 7px 11px;
+  color: var(--dim);
+}
+#nk-edit .mode [aria-pressed='true'] {
+  color: var(--purple);
+  background: var(--paper);
+  box-shadow: 0 1px 4px #12122215;
+  border-radius: 6px;
+}
+#nk-edit .ends {
+  justify-content: space-between;
+  gap: 4px;
+}
+#nk-edit .ed-sheet {
+  background: var(--paper);
+  box-shadow: 0 3px 15px #15193513;
+  border-radius: 3px;
+  margin: 12px auto 0;
+  padding: 25px 10% 19px;
+  min-height: 480px;
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+#nk-edit .running,
+#nk-edit .ed-sheetfoot {
+  font:
+    400 12px/1.45 'Golos Text',
+    sans-serif;
+  color: var(--dim);
+  display: flex;
+  justify-content: space-between;
+  gap: 7px;
+}
+#nk-edit .running {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#nk-edit .ed-sheetfoot {
+  margin-top: auto;
+  justify-content: center;
+  padding-top: 20px;
+}
+#nk-edit .bodytext {
+  font:
+    var(--doc)/1.56 Georgia,
+    'Times New Roman',
+    serif;
+}
+#nk-edit .bodytext h2 {
+  font:
+    700 1.23em/1.3 Georgia,
+    serif;
+  letter-spacing: -0.02em;
+  margin: 1.1em 0 0.6em;
+}
+#nk-edit .bodytext p {
+  margin: 10px 0;
+  line-height: 1.55;
+}
+#nk-edit .hit {
+  position: relative;
+  box-shadow: 0 0 0 4px var(--cream);
+  background: var(--cream);
+  border-radius: 1px;
+  margin: 15px 0;
+}
+#nk-edit .hit.after {
+  box-shadow: 0 0 0 4px var(--mint);
+  background: var(--mint);
+}
+#nk-edit .hit:before {
+  content: attr(data-id);
+  position: absolute;
+  top: 1px;
+  right: calc(100% + 10px);
+  width: 23px;
+  line-height: 23px;
+  background: var(--purple);
+  color: var(--paper);
+  border-radius: 50%;
+  font:
+    600 13px/23px 'Golos Text',
+    sans-serif;
+  text-align: center;
+  text-indent: 0;
+}
+#nk-edit .side {
+  background: var(--paper);
+  border-left: 1px solid var(--line);
+  padding: 17px 16px 14px;
+}
+#nk-edit .side h2 {
+  font-size: 1.12em;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+#nk-edit .muted {
+  font-size: 0.85em;
+  color: var(--dim);
+}
+#nk-edit .filters {
+  margin: 8px 0 10px;
+  gap: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#nk-edit .filters button {
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 8px 2px;
+  font-size: 0.87em;
+  color: var(--dim);
+}
+#nk-edit .filters button[aria-pressed='true'] {
+  border-color: var(--purple);
+  color: var(--purple);
+}
+#nk-edit .entry {
+  border: 1px solid transparent;
+  border-bottom-color: var(--line);
+}
+#nk-edit .entry:last-child {
+  border-bottom-color: transparent;
+}
+#nk-edit .entry.selected {
+  border-color: var(--purple);
+  background: var(--lilac);
+  border-radius: 11px;
+  margin-block: 5px;
+}
+#nk-edit .issue {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 27px 1fr auto;
+  padding: 11px 7px;
+  align-items: start;
+  gap: 9px;
+  font-size: 0.96em;
+}
+#nk-edit .issue small {
+  display: block;
+  font-size: 0.88em;
+  color: var(--dim);
+  font-weight: 400;
+  margin-top: 4px;
+}
+#nk-edit .num {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  background: var(--bg);
+  color: var(--dim);
+  border-radius: 50%;
+  font-size: 0.92em;
+}
+#nk-edit .selected .num {
+  background: var(--purple);
+  color: var(--paper);
+}
+#nk-edit .kind {
+  color: var(--purple);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 0.85em;
+  font-weight: 600;
+  padding-top: 3px;
+}
+#nk-edit .hand {
+  color: var(--ochre);
+}
+#nk-edit .yes {
+  color: var(--ok);
+}
+#nk-edit .details {
+  padding: 0 12px 13px 43px;
+  font-size: 0.93em;
+}
+#nk-edit .details p {
+  line-height: 1.45;
+  margin-bottom: 8px;
+}
+#nk-edit .details .primary {
+  padding: 9px 13px;
+  min-height: 36px;
+}
+#nk-edit .details .minor {
+  padding: 5px;
+}
+#nk-edit .method {
+  margin-top: 10px;
+  line-height: 1.5;
+}
+#nk-edit .method summary {
+  font-weight: 600;
+  color: var(--purple);
+}
+#nk-edit .method p {
+  margin: 6px 0;
+}
+#nk-edit .mobile,
+#nk-edit .back {
+  display: none;
+}
+#nk-edit .boxnote {
+  margin: 15px 0;
+  padding: 13px;
+  border-radius: 8px;
+  background: var(--bg);
+  font-size: 0.94em;
+}
+#nk-edit .pick {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.95em;
+}
+#nk-edit .pick input {
+  accent-color: var(--purple);
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+#nk-edit .pick small {
+  display: block;
+  color: var(--dim);
+  margin-top: 4px;
+  font-size: 0.9em;
+}
+#nk-edit button:disabled {
+  opacity: 0.54;
+}
+@media (hover: hover) and (pointer: fine) {
+  #nk-edit button:enabled:hover,
+  #nk-edit .pick:hover {
+    background: var(--lilac);
+    color: var(--purple);
+  }
+  #nk-edit button.primary:enabled:hover {
+    background: color-mix(in srgb, var(--purple) 88%, var(--ink));
+    color: var(--paper);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  #nk-edit button {
+    transition: transform 155ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  #nk-edit button:active:not(:focus-visible):enabled {
+    transform: scale(0.975);
+  }
+}
+@media (pointer: coarse) {
+  #nk-edit button,
+  #nk-edit .mode button,
+  #nk-edit .details button,
+  #nk-edit summary {
+    min-height: 44px;
+  }
+}
+@container (max-width:865px) {
+  #nk-edit .shell {
+    grid-template-columns: minmax(0, 1fr) minmax(325px, 1fr);
+  }
+  #nk-edit .thumbs {
+    display: none;
+  }
+  #nk-edit .space {
+    padding: 10px 12px;
+  }
+  #nk-edit .side {
+    padding: 14px 10px;
+  }
+  #nk-edit .ed-sheet {
+    padding-inline: 12% 8%;
+  }
+  #nk-edit .filters {
+    gap: 7px;
+  }
+}
+@container (max-width:690px) {
+  #nk-edit .shell {
+    display: block;
+  }
+  #nk-edit .nav,
+  #nk-edit .ed-tools {
+    padding: 12px;
+    gap: 8px;
+  }
+  #nk-edit .mobile {
+    display: flex;
+    padding: 7px 10px;
+    background: var(--paper);
+    gap: 5px;
+    border-bottom: 1px solid var(--line);
+  }
+  #nk-edit .mobile button {
+    flex: 1;
+  }
+  #nk-edit .mobile button[aria-pressed='true'] {
+    background: var(--lilac);
+    color: var(--purple);
+  }
+  #nk-edit .space {
+    display: none;
+  }
+  #nk-edit .on-page .side {
+    display: none;
+  }
+  #nk-edit .on-page .space {
+    display: block;
+  }
+  #nk-edit .back {
+    display: flex;
+    margin: 11px auto 0;
+  }
+  #nk-edit .issue {
+    gap: 6px;
+    font-size: 0.94em;
+  }
+  #nk-edit .ed-sheet {
+    min-height: 0;
+  }
+  #nk-edit .details {
+    padding-left: 11px;
+  }
+  #nk-edit .filters {
+    gap: 5px;
+    justify-content: space-between;
+  }
+  #nk-edit .hit:before {
+    width: 19px;
+    line-height: 19px;
+    right: calc(100% + 7px);
+  }
+  #nk-edit .ed-tools .headline {
+    font-size: 1.2em;
+  }
+  #nk-edit .kind .icon {
+    display: none;
+  }
+  #nk-edit .mode button {
+    padding: 7px;
+  }
+  #nk-edit .side {
+    border: 0;
+  }
+  #nk-edit .pick {
+    gap: 6px;
+  }
+  #nk-edit .ed-tools .primary {
+    padding: 11px 12px;
+  }
+}
+
+#nk-edit {
+  color-scheme: light dark;
+  margin-top: 12px;
+}
+#nk-edit .ed-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+#nk-edit button {
+  cursor: pointer;
+  box-shadow: none;
+  overflow-wrap: anywhere;
+}
+#nk-edit button:disabled {
+  cursor: default;
+}
+#nk-edit .ed-sheet {
+  max-height: min(66vh, 710px);
+  min-height: min(480px, 56vh);
+  scroll-margin-top: 160px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#nk-edit .hit:before {
+  width: auto;
+  min-width: 23px;
+  padding: 0 4px;
+  border-radius: 18px;
+}
+#nk-edit .hit {
+  scroll-margin: 45px;
+}
+#nk-edit .bodytext p {
+  white-space: pre-wrap;
+  max-width: none;
+}
+#nk-edit .num {
+  width: auto;
+  min-width: 27px;
+  border-radius: 25px;
+}
+#nk-edit .issue {
+  grid-template-columns: minmax(27px, auto) 1fr auto;
+}
+#nk-edit .filters {
+  justify-content: space-between;
+}
+#nk-edit .pick {
+  cursor: pointer;
+}
+#nk-edit .notice {
+  padding: 10px 18px;
+  background: var(--mint);
+  color: var(--ok);
+}
+#nk-edit .notice:empty {
+  display: none;
+}
+#nk-edit .controls {
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  padding: 6px 12px;
+}
+#nk-edit .ed-sheet:focus-visible {
+  outline: 2px solid var(--purple);
+}
+#nk-edit .running {
+  margin-bottom: 8px;
+}
+#nk-edit .space .muted {
+  margin-top: 12px;
+}
+#nk-edit .hand {
+  overflow-wrap: anywhere;
+}
+#nk-edit .method summary {
+  cursor: pointer;
+}
+#nk-edit .ed-sheet mark {
+  background: #ffcf7a;
+  color: #251d15;
+}
+@container (max-width:380px) {
+  #nk-edit .issue {
+    grid-template-columns: auto 1fr;
+  }
+  #nk-edit .kind {
+    grid-column: 2;
+    padding: 0;
+  }
+  #nk-edit .filters {
+    gap: 2px;
+  }
+}
+@media print {
+  #nk-edit {
+    display: none;
+  }
+}
+
+#nk-edit .ed-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  color: inherit;
+}
+#nk-edit .ed-grid td {
+  padding: 4px;
+  vertical-align: top;
+  border: 0;
+  overflow-wrap: anywhere;
+}
+#nk-edit .ed-grid.framed td {
+  border: 1px solid var(--ink);
+}
+#nk-edit .ed-grid.framed td:first-child {
+  width: 37.3%;
+}
+#nk-edit .ed-grid td p {
+  margin: 0;
+  font-size: 14px !important;
+}
+#nk-edit .ed-toc {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  white-space: normal;
+}
+#nk-edit .ed-dots {
+  flex: 1 0 12px;
+  border-bottom: 1px dotted currentColor;
+}
+#nk-edit .ed-toc span:last-child {
+  flex: none;
+}

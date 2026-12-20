@@ -59,7 +59,16 @@ export function fix(
   profile: Profile,
   fileName: string,
   ruleIds: string[],
+  scope?: Record<string, number[]>,
 ): Promise<FixResponse> {
   nextId += 1;
-  return send({ kind: 'fix', id: nextId, bytes: bytes.slice(0), profile, fileName, ruleIds });
+  return send({
+    kind: 'fix',
+    id: nextId,
+    bytes: bytes.slice(0),
+    profile,
+    fileName,
+    ruleIds,
+    scope,
+  });
 }

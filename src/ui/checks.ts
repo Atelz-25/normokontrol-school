@@ -77,7 +77,7 @@ export function renderChecks(report: Report) {
     ...checks.map(({ name, checked, issues, hint }) =>
       el(
         'details',
-        { class: 'check-item' },
+        { class: 'check-item ' + (issues.length ? 'flagged' : checked ? 'clear' : 'skipped') },
         el(
           'summary',
           {},

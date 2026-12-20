@@ -168,9 +168,10 @@ export function buildDocx(options: DocOptions): Uint8Array {
         .join('') +
       '</w:comments>';
   const footers = Object.entries(options.footers ?? {});
-  if (footers.length > 0) {
+  {
     files['word/_rels/document.xml.rels'] =
       '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
       footers
         .map(
           ([kind]) =>

@@ -91,6 +91,11 @@ export function renderResult(ctx: ResultContext): HTMLElement {
   );
 
   // --- вердикт: одна фраза и главная кнопка ---
+  const fixIds = [
+    ...plan.fixRuleIds,
+    ...new Set(report.layout?.map((item) => item.id)),
+    ...(report.unlinkedStyles ? ['link-styles'] : []),
+  ];
   const ready = plan.verdict === 'ready';
   const advice = plan.actions.filter((a) => !a.dismissed && a.severity === 'info').length;
   const scoreValue = el('strong', {}, score.total === undefined ? '—' : ru.score(score.total));
@@ -155,15 +160,21 @@ export function renderResult(ctx: ResultContext): HTMLElement {
           ? `${ru.verdictReady}${ru.verdictAdvice(advice)}`
           : ru.verdictLine(plan.problems, plan.selfFixable),
       ),
+      el(
+        'p',
+        { class: 'soft profile-info' },
+        'Требования · ',
+        el('a', { href: '#/profile' }, profile.title),
+      ),
       compare,
       historyLine(ctx),
-      plan.fixRuleIds.length > 0
+      fixIds.length > 0
         ? el(
             'div',
             { class: 'cta no-print' },
             button(ru.fixButton, 'primary', () => {
               ctx.notify(ru.fixWorking);
-              ctx.onFix(plan.fixRuleIds);
+              ctx.onFix(fixIds);
             }),
             el('span', { class: 'soft' }, ru.fixHint),
           )
@@ -173,6 +184,7 @@ export function renderResult(ctx: ResultContext): HTMLElement {
   );
 
   // --- две колонки: план и лист ---
+  let returnTarget: HTMLElement | undefined;
   const barCounter = el('span', { class: 'bar-counter', 'aria-live': 'polite' });
   const bar = el('div', { class: 'bottombar no-print', hidden: '' });
   const sheet = renderPreview(report, profile, ctx.map, dismissed, (index) => {
@@ -184,7 +196,11 @@ export function renderResult(ctx: ResultContext): HTMLElement {
     dismissed,
     priority: (profile.meta?.teacherPriority?.length ?? 0) > 0,
     onShow: (index, focusSheet) => {
-      if (focusSheet) showView('text');
+      if (focusSheet) {
+        const focused = document.activeElement;
+        if (focused instanceof HTMLElement && focused.closest('.plan-item')) returnTarget = focused;
+        showView('text');
+      }
       sheet.show(index, focusSheet);
     },
     onToggleDismiss: (ruleIds) => {
@@ -208,7 +224,7 @@ export function renderResult(ctx: ResultContext): HTMLElement {
         });
     },
     onPlaceChange: (i, n) => {
-      bar.hidden = false;
+      bar.hidden = views.dataset.view !== 'text';
       barCounter.textContent = ru.barCounter(i, n);
     },
   });
@@ -219,6 +235,7 @@ export function renderResult(ctx: ResultContext): HTMLElement {
   const tabText = el('button', { type: 'button', 'aria-pressed': 'false' }, ru.tabText);
   function showView(view: 'plan' | 'text'): void {
     views.dataset.view = view;
+    if (view === 'plan') bar.hidden = true;
     tabPlan.setAttribute('aria-pressed', String(view === 'plan'));
     tabText.setAttribute('aria-pressed', String(view === 'text'));
   }
@@ -236,6 +253,12 @@ export function renderResult(ctx: ResultContext): HTMLElement {
   );
 
   bar.append(
+    button('К плану', 'link', () => {
+      showView('plan');
+      const target = returnTarget ?? planView.element.querySelector('h2');
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'center' });
+    }),
     button(ru.barPrev, 'secondary', () => {
       showView('text');
       planView.step(-1, false);
@@ -277,6 +300,27 @@ export function renderResult(ctx: ResultContext): HTMLElement {
         ? message
         : (RULE_TEXTS['OUT-01']?.howToFixWord ?? '');
 
+  const exportPanel = fold(
+    ru.exportTitle,
+    el(
+      'div',
+      { class: 'toolbar' },
+      button(ru.print, 'secondary', ctx.onPrint),
+      button(ru.downloadJson, 'secondary', ctx.onDownload),
+      button(ru.copyList, 'secondary', ctx.onCopyList),
+    ),
+  );
+  const jumpPlan = button('К плану исправлений ↓', 'link', () => {
+    showView('plan');
+    const title = planView.element.querySelector('h2');
+    title?.focus({ preventScroll: true });
+    title?.scrollIntoView({ block: 'start' });
+  });
+  const saveReport = button('Сохранить отчёт', 'link', () => {
+    exportPanel.open = true;
+    exportPanel.querySelector('summary')?.focus();
+    exportPanel.scrollIntoView({ block: 'center' });
+  });
   const folds = el(
     'div',
     { class: 'folds' },
@@ -286,16 +330,7 @@ export function renderResult(ctx: ResultContext): HTMLElement {
     ),
     titlePage,
     fold(ru.passportTitle, ...ru.passportLines(report.passport).map((line) => el('p', {}, line))),
-    fold(
-      ru.exportTitle,
-      el(
-        'div',
-        { class: 'toolbar' },
-        button(ru.print, 'secondary', ctx.onPrint),
-        button(ru.downloadJson, 'secondary', ctx.onDownload),
-        button(ru.copyList, 'secondary', ctx.onCopyList),
-      ),
-    ),
+    exportPanel,
     reminderText
       ? el('p', { class: 'reminder' }, el('b', {}, `${ru.pdfReminderTitle}. `), reminderText)
       : undefined,
@@ -340,6 +375,13 @@ export function renderResult(ctx: ResultContext): HTMLElement {
     { class: 'result' },
     filebar,
     verdict,
+    el(
+      'div',
+      { class: 'report-nav no-print' },
+      el('h2', {}, 'Проверки по разделам'),
+      jumpPlan,
+      saveReport,
+    ),
     renderChecks(report),
     tabs,
     views,

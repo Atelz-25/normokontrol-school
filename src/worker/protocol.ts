@@ -13,6 +13,7 @@ export type WorkerRequest =
       profile: Profile;
       fileName: string;
       ruleIds: string[];
+      scope?: Record<string, number[]>;
     };
 
 // Карта документа: по абзацу роль, «пустой или нет» и длина. Текста здесь нет специально:
@@ -36,6 +37,7 @@ export type FixResponse =
       bytes: ArrayBuffer; // исправленный файл
       applied: Record<string, number>;
       notes: string[];
+      removed: number[];
       report: Report; // проверка исправленного файла
       map: MapParagraph[];
     }
