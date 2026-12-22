@@ -15,3 +15,5 @@ fixtures/synthetic/findings.json
 
 # Снимки отчёта по личной работе: в них текст работы
 docs/design/*-sample-v2.png
+
+!project-check/dist/

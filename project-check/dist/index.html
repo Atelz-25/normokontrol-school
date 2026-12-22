@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f8fc">
+  <meta name="description" content="Проверьте оформление пояснительной записки к ИИП по школьной памятке. Образец титульного листа и паспорта проекта в Word.">
+  <title>ПроектЧек — проверка пояснительной записки к ИИП</title>
+  <link rel="icon" href="./assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+  <script src="./icons.js" defer></script>
+  <script src="./docx.js" defer></script>
+  <script src="./checker.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">К проверке</a>
+  <header class="site-head">
+    <div class="shell topbar">
+      <a class="brand" href="#check" aria-label="ПроектЧек, к проверке"><img src="./assets/mark.svg" width="36" height="38" alt=""><span>Проект<span>Чек</span></span></a>
+      <nav aria-label="Навигация по сайту">
+        <a href="#check" id="nav-check" aria-current="page">Проверка</a>
+        <a href="#rules" id="nav-rules">Требования</a>
+        <button type="button" data-sample="0">Образец</button>
+      </nav>
+      <button class="help-btn" type="button" data-help><i data-icon="CircleHelp"></i><span>Как это работает</span></button>
+    </div>
+  </header>
+
+  <main class="shell" id="main">
+    <input type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" id="file" hidden>
+    <div class="sr" id="notice" role="status" aria-live="polite"></div>
+    <noscript>Включите JavaScript, чтобы браузер мог проверить документ.</noscript>
+    <div id="check">
+      <section id="start" aria-labelledby="heading">
+        <div class="intro">
+          <h1 id="heading">Проверка пояснительной записки</h1>
+          <p>Сверьте оформление индивидуального итогового проекта с требованиями школы</p>
+          <div class="modes" role="group" aria-label="Режим проверки">
+            <button id="student" aria-pressed="true">Одна работа</button><button id="teacher" aria-pressed="false">Режим учителя</button>
+          </div>
+        </div>
+        <section id="batch" hidden aria-labelledby="batch-heading">
+          <div class="batch-head"><h2 id="batch-heading">Работы класса</h2>
+          <button class="text-btn" id="sort">По баллам ↓</button>
+          <button class="text-btn" id="csv">Скачать CSV</button>
+          <button class="text-btn" id="erase">Очистить список</button></div>
+          <p id="batch-status" role="status"></p>
+          <table aria-label="Баллы за оформление"><thead><tr><th>Работа</th><th>Баллы</th><th>Отчёт</th></tr></thead><tbody id="grades"></tbody></table>
+          <p class="formula"></p>
+        </section>
+        <div class="workbench">
+          <div class="drop" id="drop">
+            <div id="pick">
+              <img src="./assets/folder.webp" alt="" class="folder" width="222" height="148" fetchpriority="high" draggable="false">
+              <h2 id="drop-title">Перетащите файл сюда</h2>
+              <p id="drop-hint">Документ Word (.docx) до 50&nbsp;МБ</p>
+              <button type="button" id="choose" class="btn primary" aria-describedby="drop-hint"><i data-icon="Upload"></i>Выбрать файл</button>
+              <div class="privacy"><i data-icon="LockKeyhole"></i>Файл остаётся на вашем устройстве</div>
+            </div>
+            <div id="working" hidden>
+              <i data-icon="FileScan" class="scanning"></i>
+              <h2 id="stage">Читаем документ</h2>
+              <p class="working-name"></p>
+              <div class="progress-track"></div>
+            </div>
+          </div>
+          <aside class="sample" aria-labelledby="sample-title">
+            <h2 id="sample-title">Образец оформления</h2>
+            <p>Титульный лист и паспорт проекта</p>
+            <div class="sheets">
+              <button type="button" data-sample="0" class="paper first" aria-label="Рассмотреть титульный лист">
+                <img src="./assets/title.webp" alt="" draggable="false">
+              </button>
+              <button type="button" data-sample="1" class="paper second" aria-label="Рассмотреть паспорт проекта">
+                <img src="./assets/passport.webp" alt="" draggable="false">
+              </button>
+              <button type="button" data-sample="0" class="expand icon-btn" aria-label="Увеличить образец" title="Посмотреть образец"><i data-icon="Maximize2"></i></button>
+            </div>
+            <a class="btn template" href="./assets/template.docx" download="Шаблон ИИП — титульный лист и паспорт.docx"><i data-icon="Download"></i>Скачать шаблон</a>
+          </aside>
+        </div>
+      </section>
+      <section id="report" aria-labelledby="report-title" hidden>
+        <div class="report-heading">
+          <div>
+            <h1 id="report-title" tabindex="-1">Результаты проверки</h1>
+            <p class="filename"><i data-icon="FileText"></i><span id="doc-name"></span></p>
+          </div>
+          <div class="actions">
+            <button type="button" id="export" class="btn secondary"><i data-icon="Download"></i>Скачать отчёт</button>
+            <button type="button" id="again" class="btn primary"><i data-icon="FileUp"></i>Другой файл</button>
+          </div>
+        </div>
+        <div class="score-box"><strong id="score"></strong><p class="formula"></p></div>
+        <div class="doc-facts" id="facts"></div>
+        <div class="report-list">
+          <div class="filters" id="filters" role="group" aria-label="Показать результаты"></div>
+          <div class="results" id="results"></div>
+        </div>
+        <p class="detail-note"><i data-icon="Info"></i><span id="disclaimer"></span></p>
+        <div class="report-bottom">
+          <button type="button" id="clear" class="text-btn"><i data-icon="RotateCcw"></i>Сбросить проверку</button>
+          <button type="button" class="text-btn" id="print"><i data-icon="Printer"></i>Печать или PDF</button>
+        </div>
+      </section>
+      <div id="problem" class="problem" role="alert" hidden>
+        <i data-icon="TriangleAlert"></i>
+        <div><strong>Файл не проверен</strong><p id="problem-text"></p></div>
+        <button type="button" id="dismiss" class="icon-btn" aria-label="Закрыть сообщение об ошибке"><i data-icon="X"></i></button>
+      </div>
+    </div>
+
+    <section class="requirements" id="rules" aria-labelledby="rules-title">
+      <div class="section-heading">
+        <h2 id="rules-title">Что проверяем</h2>
+        <button type="button" class="text-btn" id="expand-rules" aria-controls="rule-list" aria-expanded="false">Развернуть всё<i data-icon="UnfoldVertical"></i></button>
+      </div>
+      <div id="rule-list" class="rule-list"></div>
+    </section>
+  </main>
+  <footer>
+    <div class="shell footer-inner">
+      <span>ПроектЧек <span class="divider">·</span> Проверка оформления ИИП</span>
+      <button type="button" data-help>О проверке</button>
+    </div>
+  </footer>
+
+  <dialog id="sample-dialog" aria-labelledby="viewer-title">
+    <div class="dialog-heading">
+      <h2 id="viewer-title">Образец оформления</h2>
+      <button type="button" class="icon-btn close" data-close aria-label="Закрыть образец"><i data-icon="X"></i></button>
+    </div>
+    <div class="viewer-toolbar">
+      <div class="page-choices" role="group" aria-label="Выберите страницу">
+        <button type="button" data-page="0" aria-pressed="true">Титульный лист</button>
+        <button type="button" data-page="1" aria-pressed="false">Паспорт проекта</button>
+      </div>
+      <div class="zoom">
+        <button type="button" class="icon-btn" id="zoom-out" aria-label="Уменьшить"><i data-icon="ZoomOut"></i></button>
+        <button type="button" class="icon-btn" id="zoom-in" aria-label="Увеличить"><i data-icon="ZoomIn"></i></button>
+      </div>
+    </div>
+    <div class="preview" tabindex="0" aria-label="Просмотр страницы">
+      <img src="./assets/title.webp" id="page-image" width="1406" height="1988" alt="Титульный лист с полями для заполнения">
+    </div>
+    <div class="viewer-foot">
+      <span id="page-info" aria-live="polite">Страница 1 из 2</span>
+      <a class="btn primary" href="./assets/template.docx" download="Шаблон ИИП — титульный лист и паспорт.docx"><i data-icon="Download"></i>Скачать шаблон</a>
+    </div>
+  </dialog>
+
+  <dialog id="help-dialog" aria-labelledby="help-title">
+    <div class="dialog-heading">
+      <h2 id="help-title">Как это работает</h2>
+      <button type="button" class="icon-btn close" data-close aria-label="Закрыть справку"><i data-icon="X"></i></button>
+    </div>
+    <div class="help-content">
+      <ol>
+        <li><h3>Сохраните записку в Word</h3><p>Обновите содержание и сохраните файл в формате DOCX. Если работа ещё не начата, скачайте <a href="./assets/template.docx" download="Шаблон ИИП — титульный лист и паспорт.docx">шаблон первых двух страниц</a>.</p></li>
+        <li><h3>Выберите файл</h3><p>Сайт прочитает разметку документа на вашем устройстве. Файл никуда не отправляется, оригинал остаётся без изменений.</p></li>
+        <li><h3>Откройте замечания в отчёте</h3><p>У каждого замечания есть подсказка для Word. Найдите фрагмент через Ctrl+F, исправьте оформление и загрузите обновлённую копию.</p></li>
+      </ol>
+      <div class="help-note"><i data-icon="Info"></i><p>Проверяем оформление и структуру. Смысл работы, достоверность источников и точное расположение текста после печати нужно оценить самостоятельно. Число страниц берём из сохранённых данных Word.</p></div>
+      <button class="btn primary" type="button" data-close>Понятно</button>
+    </div>
+  </dialog>
+</body>
+</html>

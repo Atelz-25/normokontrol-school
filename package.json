@@ -9,8 +9,8 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "vite project-check/dist",
+    "build": "node project-check/scripts/build.cjs",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -22,11 +22,13 @@
     "fixtures": "node scripts/make-fixtures.ts",
     "docs:rules": "node scripts/gen-rules-doc.ts",
     "check": "npm run lint && npm run format:check && npm run typecheck && npm run test:coverage && npm run build",
-    "test:e2e": "playwright test",
+    "test:e2e": "node project-check/tests/checks.cjs && node project-check/tests/interface.cjs",
     "evaluate": "node scripts/evaluate.ts",
     "evaluate:synthetic": "node scripts/evaluate-synthetic.ts",
     "design:shots": "node scripts/design-shots.ts",
-    "design:mockups": "node scripts/design-mockups.ts"
+    "design:mockups": "node scripts/design-mockups.ts",
+    "dev:legacy": "vite",
+    "test:legacy": "playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
@@ -37,6 +39,7 @@
     "eslint": "^10.13.0",
     "eslint-config-prettier": "^10.1.8",
     "globals": "^17.13.0",
+    "jszip": "^3.10.1",
     "prettier": "^3.9.10",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.72.0",
